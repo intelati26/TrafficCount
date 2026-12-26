@@ -57,7 +57,7 @@ export const DatabaseManager: React.FC<DatabaseManagerProps> = ({ onDatabaseChan
     const jsonStr = await trafficDb.exportDatabase();
     downloadFile(
       jsonStr, 
-      `MoDOT_TrafficArchive_DB_Backup_${new Date().toISOString().split('T')[0]}.json`, 
+      `DOT_TrafficArchive_DB_Backup_${new Date().toISOString().split('T')[0]}.json`, 
       'application/json'
     );
     setStatusMessage({ text: 'Full database JSON backup downloaded successfully.', type: 'success' });
@@ -88,11 +88,11 @@ export const DatabaseManager: React.FC<DatabaseManagerProps> = ({ onDatabaseChan
 
   // Handle Reset Database
   const handleReset = async () => {
-    if (!window.confirm('Reset database to official MoDOT factory defaults? All custom counts will be cleared.')) {
+    if (!window.confirm('Reset database to factory defaults? All custom counts will be cleared.')) {
       return;
     }
     await trafficDb.resetToDefaults();
-    setStatusMessage({ text: 'Database reset to official MoDOT catalog defaults.', type: 'success' });
+    setStatusMessage({ text: 'Database reset to catalog defaults.', type: 'success' });
     await loadData();
     onDatabaseChanged();
   };
@@ -158,7 +158,7 @@ export const DatabaseManager: React.FC<DatabaseManagerProps> = ({ onDatabaseChan
             <button
               onClick={handleReset}
               className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-red-950 text-slate-400 hover:text-red-300 border border-slate-700 rounded text-xs transition"
-              title="Reset to MoDOT Defaults"
+              title="Reset to Defaults"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset DB</span>
@@ -184,7 +184,7 @@ export const DatabaseManager: React.FC<DatabaseManagerProps> = ({ onDatabaseChan
             </div>
 
             <div className="bg-slate-950 border border-slate-800 rounded-lg p-2.5">
-              <span className="text-[10px] text-slate-500 uppercase block font-semibold">MoDOT Map Docs</span>
+              <span className="text-[10px] text-slate-500 uppercase block font-semibold">Map Docs</span>
               <span className="text-sm font-bold text-slate-100 font-mono">
                 {stats.totalDocuments} files
               </span>

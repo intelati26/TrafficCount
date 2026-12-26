@@ -17,12 +17,14 @@ import { trafficDb } from '../services/db';
 import { downloadFile } from '../utils/exportUtils';
 
 interface SegmentInspectorModalProps {
+  agency: string;
   segment: TrafficSegment | null;
   onClose: () => void;
   onRefresh: () => void;
 }
 
 export const SegmentInspectorModal: React.FC<SegmentInspectorModalProps> = ({
+  agency,
   segment,
   onClose,
   onRefresh
@@ -38,7 +40,7 @@ export const SegmentInspectorModal: React.FC<SegmentInspectorModalProps> = ({
   const handleExportDossier = () => {
     downloadFile(
       JSON.stringify(segment, null, 2),
-      `MoDOT_Segment_${segment.route}_${segment.county}_Dossier.json`,
+      `${agency}_Segment_${segment.route}_${segment.county}_Dossier.json`,
       'application/json'
     );
   };
@@ -128,7 +130,7 @@ export const SegmentInspectorModal: React.FC<SegmentInspectorModalProps> = ({
                 7-Year AADT Volume Trend (2018 - 2024)
               </span>
               <span className="text-[10px] text-slate-500 font-mono">
-                MoDOT TMS Historical Archive
+                {agency} TMS Historical Archive
               </span>
             </div>
 

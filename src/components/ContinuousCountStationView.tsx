@@ -16,12 +16,14 @@ import { ContinuousCountStation } from '../types/traffic';
 import { downloadFile } from '../utils/exportUtils';
 
 interface ContinuousCountStationViewProps {
+  agency: string;
   stations: ContinuousCountStation[];
   selectedStation: ContinuousCountStation | null;
   onSelectStation: (station: ContinuousCountStation) => void;
 }
 
 export const ContinuousCountStationView: React.FC<ContinuousCountStationViewProps> = ({
+  agency,
   stations,
   selectedStation,
   onSelectStation
@@ -59,7 +61,7 @@ export const ContinuousCountStationView: React.FC<ContinuousCountStationViewProp
 
     downloadFile(
       JSON.stringify(report, null, 2),
-      `MoDOT_${activeStation.stationNumber.replace(/[^a-zA-Z0-9]/g, '_')}_Report.json`,
+      `${agency}_${activeStation.stationNumber.replace(/[^a-zA-Z0-9]/g, '_')}_Report.json`,
       'application/json'
     );
   };
@@ -71,7 +73,7 @@ export const ContinuousCountStationView: React.FC<ContinuousCountStationViewProp
         <div className="p-3.5 border-b border-slate-800">
           <span className="font-bold text-xs uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
             <Activity className="w-3.5 h-3.5 text-emerald-400" />
-            MoDOT Telemetric ATR Stations
+            {agency} Telemetric ATR Stations
           </span>
           <p className="text-[11px] text-slate-500 mt-0.5">
             24/7/365 Automated Traffic Recorders (CCS)

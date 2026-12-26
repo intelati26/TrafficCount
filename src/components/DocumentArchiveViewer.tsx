@@ -227,7 +227,7 @@ export const DocumentArchiveViewer: React.FC<DocumentArchiveViewerProps> = ({
 
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 12px sans-serif';
-    ctx.fillText('MISSOURI DEPARTMENT OF TRANSPORTATION', tbX + 14, tbY + 23);
+    ctx.fillText('UNOFFICIAL PREVIEW SKETCH', tbX + 14, tbY + 23);
 
     // Title Block Content
     ctx.fillStyle = viewerMode === 'cartographic' ? '#0f172a' : '#f8fafc';
@@ -246,7 +246,7 @@ export const DocumentArchiveViewer: React.FC<DocumentArchiveViewerProps> = ({
     ctx.strokeRect(tbX + 10, tbY + 158, tbW - 20, 16);
     ctx.font = 'bold 9px monospace';
     ctx.fillStyle = '#10b981';
-    ctx.fillText('OFFICIAL MoDOT CARTOGRAPHIC SPECIFICATION', tbX + 22, tbY + 170);
+    ctx.fillText(`SOURCE: ${activeDocument.agencyAcronym || 'MoDOT'} · UNOFFICIAL`, tbX + 22, tbY + 170);
 
     // Legend Block (Bottom Left)
     const legX = 40;
@@ -317,7 +317,7 @@ export const DocumentArchiveViewer: React.FC<DocumentArchiveViewerProps> = ({
         <div className="p-3 border-b border-slate-800 space-y-2">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-xs tracking-wider uppercase text-slate-400">
-              Official MoDOT Map Catalog
+              Map Catalog
             </span>
             <span className="text-[11px] text-emerald-400 font-mono">
               {filteredDocs.length} Documents
@@ -453,7 +453,7 @@ export const DocumentArchiveViewer: React.FC<DocumentArchiveViewerProps> = ({
                 {activeDocument.title}
               </span>
               <span className="text-[10px] text-slate-400">
-                MoDOT Archival Document ID: <strong className="font-mono text-slate-300">{activeDocument.id}</strong> · {activeDocument.format} ({activeDocument.fileSizeMb} MB)
+                Archive Document ID: <strong className="font-mono text-slate-300">{activeDocument.id}</strong> · {activeDocument.format} ({activeDocument.fileSizeMb} MB)
               </span>
             </div>
           </div>
@@ -544,16 +544,16 @@ export const DocumentArchiveViewer: React.FC<DocumentArchiveViewerProps> = ({
               <span>{activeDocument.archivedLocally ? 'Saved in Local DB' : 'Save to Offline DB'}</span>
             </button>
 
-            {/* Official MoDOT Download Link */}
+            {/* Link to the listed source */}
             <a
               href={activeDocument.officialUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded text-xs transition"
-              title="Download official PDF directly from modot.org"
+              title="Open the listed source file"
             >
               <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
-              <span>Official MoDOT PDF</span>
+              <span>Source PDF ({activeDocument.agencyAcronym || 'MoDOT'})</span>
             </a>
           </div>
         </div>
@@ -599,7 +599,7 @@ export const DocumentArchiveViewer: React.FC<DocumentArchiveViewerProps> = ({
         {/* Footer Metadata & Checksum Ribbon */}
         <div className="px-4 py-2 bg-slate-950 border-t border-slate-800 text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-4 font-mono">
           <div className="flex items-center gap-4">
-            <span>Official MoDOT Server: <strong className="text-slate-300">www.modot.org</strong></span>
+            <span>Listed source: <strong className="text-slate-300">{new URL(activeDocument.officialUrl).hostname}</strong></span>
             <span>·</span>
             <span>Coverage: <strong className="text-slate-300">{activeDocument.coverageArea}</strong></span>
           </div>

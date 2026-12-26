@@ -169,6 +169,7 @@ export default function App() {
 
         {activeView === 'database_grid' && (
           <DataGridTable
+            agency={activeStateConfig.agencyAcronym}
             segments={filteredSegments}
             onSelectSegment={(seg) => {
               handleSelectSegment(seg, false);
@@ -180,6 +181,7 @@ export default function App() {
 
         {activeView === 'telemetry' && (
           <ContinuousCountStationView
+            agency={filteredStations.length > 0 ? activeStateConfig.agencyAcronym : 'MoDOT'}
             stations={filteredStations.length > 0 ? filteredStations : stations}
             selectedStation={selectedStation}
             onSelectStation={(sta) => setSelectedStation(sta)}
@@ -212,6 +214,7 @@ export default function App() {
       {/* Segment Detailed Inspector Modal (when clicking from table) */}
       {isInspectorOpen && selectedSegments.length > 0 && (
         <SegmentInspectorModal
+            agency={activeStateConfig.agencyAcronym}
           segment={selectedSegments[0]}
           onClose={() => setIsInspectorOpen(false)}
           onRefresh={refreshData}
@@ -221,6 +224,7 @@ export default function App() {
       {/* Batch Archiver Tool Modal */}
       {isBatchArchiverOpen && (
         <BatchArchiverModal
+            agency={activeStateConfig.agencyAcronym}
           documents={filteredDocuments}
           onClose={() => setIsBatchArchiverOpen(false)}
           onRefresh={refreshData}

@@ -24,6 +24,7 @@ import { trafficDb, CustomCountRecord } from '../services/db';
 import { exportSegmentsToCSV, exportSegmentsToGeoJSON, downloadFile } from '../utils/exportUtils';
 
 interface DataGridTableProps {
+  agency: string;
   segments: TrafficSegment[];
   onSelectSegment: (segment: TrafficSegment) => void;
   onRefreshData: () => void;
@@ -32,6 +33,7 @@ interface DataGridTableProps {
 type SortField = 'route' | 'county' | 'districtId' | 'aadtCurrent' | 'aadt2023' | 'commercialAadt' | 'commercialPercent' | 'peakHourVolume' | 'lanes' | 'speedLimit';
 
 export const DataGridTable: React.FC<DataGridTableProps> = ({
+  agency,
   segments,
   onSelectSegment,
   onRefreshData
@@ -122,12 +124,12 @@ export const DataGridTable: React.FC<DataGridTableProps> = ({
 
   const handleExportCSV = () => {
     const csv = exportSegmentsToCSV(processedSegments);
-    downloadFile(csv, `MoDOT_Traffic_Segments_${new Date().toISOString().split('T')[0]}.csv`, 'text/csv');
+    downloadFile(csv, `${agency}_Traffic_Segments_${new Date().toISOString().split('T')[0]}.csv`, 'text/csv');
   };
 
   const handleExportGeoJSON = () => {
     const geojson = exportSegmentsToGeoJSON(processedSegments);
-    downloadFile(geojson, `MoDOT_Traffic_Segments_${new Date().toISOString().split('T')[0]}.geojson`, 'application/json');
+    downloadFile(geojson, `${agency}_Traffic_Segments_${new Date().toISOString().split('T')[0]}.geojson`, 'application/json');
   };
 
   const handleArchiveSegment = async (seg: TrafficSegment) => {
@@ -143,7 +145,7 @@ export const DataGridTable: React.FC<DataGridTableProps> = ({
           <div className="flex items-center gap-2">
             <span className="font-bold text-sm text-slate-100 flex items-center gap-2">
               <Table className="w-4 h-4 text-emerald-400" />
-              MoDOT AADT Traffic Database &amp; Query Console
+              {agency} AADT Traffic Database &amp; Query Console
             </span>
             <span className="text-xs bg-slate-800 border border-slate-700 px-2 py-0.5 rounded text-slate-300 font-mono">
               {processedSegments.length} of {segments.length} Segments
@@ -200,7 +202,7 @@ export const DataGridTable: React.FC<DataGridTableProps> = ({
               onChange={(e) => setSelectedDistrict(e.target.value)}
               className="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-xs text-slate-200"
             >
-              <option value="all">All MoDOT Districts</option>
+              <option value="all">All {agency} Districts</option>
               {MODOT_DISTRICTS.map((d) => (
                 <option key={d.id} value={d.id}>{d.name} ({d.code})</option>
               ))}
@@ -359,7 +361,7 @@ export const DataGridTable: React.FC<DataGridTableProps> = ({
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-800 bg-slate-950">
               <span className="font-bold text-sm text-slate-100 flex items-center gap-2">
                 <PlusCircle className="w-4 h-4 text-emerald-400" />
-                Record Custom MoDOT Traffic Count
+                Record Custom {agency} Traffic Count
               </span>
               <button
                 onClick={() => setShowAddModal(false)}
@@ -453,7 +455,7 @@ export const DataGridTable: React.FC<DataGridTableProps> = ({
                 <label className="block text-slate-400 mb-1">Field Notes / Methodology</label>
                 <textarea
                   rows={2}
-                  placeholder="Pneumatic tube counter 48h count adjusted by MoDOT axle factor..."
+                  placeholder="Pneumatic tube counter 48h count adjusted by state DOT axle factor..."
                   value={customForm.notes}
                   onChange={(e) => setCustomForm({ ...customForm, notes: e.target.value })}
                   className="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-slate-200"

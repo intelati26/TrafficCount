@@ -22,8 +22,9 @@ export const TrendAnalyzer: React.FC = () => {
   const handleExportCorridorReport = () => {
     const reportText = [
       '==============================================================',
-      'MISSOURI DEPARTMENT OF TRANSPORTATION (MoDOT)',
-      'STATEWIDE CORRIDOR TRAFFIC VOLUME & FREIGHT TREND REPORT',
+      'UNOFFICIAL SUMMARY - NOT A MoDOT PUBLICATION',
+      'MISSOURI CORRIDOR TRAFFIC VOLUME & FREIGHT TRENDS',
+      'Listed data source: MoDOT (figures not verified)',
       `GENERATED: ${new Date().toLocaleDateString()}`,
       '==============================================================\n',
       ...corridors.map((c) => (
@@ -37,7 +38,7 @@ export const TrendAnalyzer: React.FC = () => {
       ))
     ].join('\n');
 
-    downloadFile(reportText, 'MoDOT_Corridor_Trend_Report.txt', 'text/plain');
+    downloadFile(reportText, 'Missouri_Corridor_Trend_Summary.txt', 'text/plain');
   };
 
   return (
@@ -47,7 +48,7 @@ export const TrendAnalyzer: React.FC = () => {
         <div>
           <h2 className="text-base font-bold text-slate-100 flex items-center gap-2">
             <TrendingUp className="w-5 h-5 text-emerald-400" />
-            MoDOT Multi-Year Traffic Trend &amp; Freight Growth Analyzer
+            Missouri Multi-Year Traffic Trend &amp; Freight Growth Analyzer
           </h2>
           <p className="text-xs text-slate-400 mt-1">
             Comparing pre-pandemic (2019) engineering baselines against current (2024) traffic volumes across major Missouri freight and commuter corridors.
@@ -167,7 +168,7 @@ export const TrendAnalyzer: React.FC = () => {
               </h3>
             </div>
             <span className="text-xs bg-slate-800 border border-slate-700 px-2.5 py-1 rounded text-slate-200">
-              MoDOT Planning &amp; Programming Division
+              Source: MoDOT (unverified)
             </span>
           </div>
 

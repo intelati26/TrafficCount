@@ -22,7 +22,7 @@ export function exportSegmentsToGeoJSON(segments: TrafficSegment[]): string {
   const geojson = {
     type: 'FeatureCollection',
     metadata: {
-      generatedBy: 'MoDOT Traffic Volume Archive Workstation',
+      generatedBy: 'DOT Traffic Volume Archive Workstation',
       crs: 'EPSG:4326',
       featureCount: segments.length,
       exportedAt: new Date().toISOString()
@@ -127,7 +127,7 @@ export function exportDocumentsToCSV(docs: MoDOTMapDocument[]): string {
     'File Size MB',
     'SHA-256 Hash',
     'Archived Locally',
-    'Official MoDOT URL',
+    'Source URL',
     'Coverage Area'
   ];
 
