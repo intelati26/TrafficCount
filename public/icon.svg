@@ -1,26 +1,43 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <defs>
-    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0f172a" />
-      <stop offset="100%" stop-color="#020617" />
-    </linearGradient>
-    <linearGradient id="highwayGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#10b981" />
-      <stop offset="100%" stop-color="#059669" />
-    </linearGradient>
-  </defs>
-  
-  <!-- Outer Rounded Shield -->
-  <rect width="512" height="512" rx="104" fill="url(#bgGrad)" />
-  <rect x="24" y="24" width="464" height="464" rx="80" fill="none" stroke="#334155" stroke-width="8" stroke-opacity="0.6" />
-  
-  <!-- Central Highway Shield Badge -->
-  <path d="M 256,70 C 350,70 410,105 410,180 C 410,310 256,435 256,435 C 256,435 102,310 102,180 C 102,105 162,70 256,70 Z" fill="url(#highwayGrad)" stroke="#ffffff" stroke-width="12" />
-  
-  <!-- Interstate Highway Lines -->
-  <path d="M 180,340 L 230,190 L 282,190 L 332,340" fill="none" stroke="#ffffff" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M 200,285 L 312,285" fill="none" stroke="#ffffff" stroke-width="20" stroke-linecap="round" />
-  
-  <!-- Crown Header Text -->
-  <text x="256" y="145" fill="#ffffff" font-family="system-ui, -apple-system, sans-serif" font-size="44" font-weight="900" text-anchor="middle" letter-spacing="4">DOT</text>
+  <rect width="512" height="512" rx="104" fill="#0f172a"/>
+  <g transform="translate(256 256) scale(1) translate(-256 -256)">
+  <path d="M44.9 68.2L94.4 68.2L145.9 68.2L197.4 68.2L248.9 68.2L304.9 68.2L313.3 76.4L322.3 84.6L321.0 95.2L319.7 105.9L324.9 119.8L329.4 139.5L337.8 152.6L348.7 163.3L361.6 174.8L373.2 197.8L387.3 201.9L404.7 211.7L404.7 228.1L402.1 237.1L393.8 259.3L397.0 273.2L409.8 279.8L425.9 296.2L448.5 320.8L449.8 329.0L447.2 336.4L451.7 349.5L471.0 363.5L467.8 382.3L458.1 390.5L445.3 396.3L449.8 402.8L442.0 419.2L438.8 431.5L445.3 443.8L435.6 443.8L422.7 443.8L409.8 443.8L408.6 431.5L403.4 419.2L397.0 402.8L364.8 402.8L326.2 402.8L287.5 402.8L236.0 402.8L184.5 402.8L145.9 402.8L119.5 402.8L119.5 378.2L119.5 361.8L119.5 320.8L119.5 279.8L119.5 238.8L119.5 187.9L104.1 179.7L89.3 165.0L97.6 152.6L102.2 136.2L95.7 128.0L81.6 122.3L72.5 115.7L62.2 109.2L52.6 97.7L42.9 82.9L41.0 72.3L44.9 68.2Z" fill="#e2e8f0" stroke="#e2e8f0" stroke-width="6" stroke-linejoin="round"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M162.0 78.8L152.4 136.2" stroke="#0f172a" stroke-width="30"/>
+    <path d="M152.4 136.2L129.8 191.2" stroke="#0f172a" stroke-width="30"/>
+    <path d="M129.8 191.2L133.1 263.4" stroke="#0f172a" stroke-width="30"/>
+    <path d="M133.1 263.4L133.1 349.5" stroke="#0f172a" stroke-width="30"/>
+    <path d="M387.3 225.7L416.3 292.1" stroke="#0f172a" stroke-width="30"/>
+    <path d="M416.3 292.1L438.8 349.5" stroke="#0f172a" stroke-width="30"/>
+    <path d="M438.8 349.5L429.2 431.5" stroke="#0f172a" stroke-width="30"/>
+    <path d="M129.8 355.3L178.1 349.5" stroke="#0f172a" stroke-width="30"/>
+    <path d="M178.1 349.5L204.5 344.6" stroke="#0f172a" stroke-width="30"/>
+    <path d="M204.5 344.6L274.7 296.2" stroke="#0f172a" stroke-width="30"/>
+    <path d="M274.7 296.2L339.0 259.3" stroke="#0f172a" stroke-width="30"/>
+    <path d="M339.0 259.3L387.3 225.7" stroke="#0f172a" stroke-width="30"/>
+    <path d="M129.8 191.2L174.9 197.8" stroke="#0f172a" stroke-width="30"/>
+    <path d="M174.9 197.8L229.6 200.2" stroke="#0f172a" stroke-width="30"/>
+    <path d="M229.6 200.2L266.3 201.9" stroke="#0f172a" stroke-width="30"/>
+    <path d="M266.3 201.9L332.6 210.1" stroke="#0f172a" stroke-width="30"/>
+    <path d="M332.6 210.1L387.3 225.7" stroke="#0f172a" stroke-width="30"/>
+    <path d="M162.0 78.8L152.4 136.2" stroke="#84cc16" stroke-width="18"/>
+    <path d="M152.4 136.2L129.8 191.2" stroke="#fb923c" stroke-width="18"/>
+    <path d="M129.8 191.2L133.1 263.4" stroke="#84cc16" stroke-width="18"/>
+    <path d="M133.1 263.4L133.1 349.5" stroke="#16a34a" stroke-width="18"/>
+    <path d="M387.3 225.7L416.3 292.1" stroke="#facc15" stroke-width="18"/>
+    <path d="M416.3 292.1L438.8 349.5" stroke="#84cc16" stroke-width="18"/>
+    <path d="M438.8 349.5L429.2 431.5" stroke="#16a34a" stroke-width="18"/>
+    <path d="M129.8 355.3L178.1 349.5" stroke="#84cc16" stroke-width="18"/>
+    <path d="M178.1 349.5L204.5 344.6" stroke="#fb923c" stroke-width="18"/>
+    <path d="M204.5 344.6L274.7 296.2" stroke="#facc15" stroke-width="18"/>
+    <path d="M274.7 296.2L339.0 259.3" stroke="#84cc16" stroke-width="18"/>
+    <path d="M339.0 259.3L387.3 225.7" stroke="#f97316" stroke-width="18"/>
+    <path d="M129.8 191.2L174.9 197.8" stroke="#f97316" stroke-width="18"/>
+    <path d="M174.9 197.8L229.6 200.2" stroke="#84cc16" stroke-width="18"/>
+    <path d="M229.6 200.2L266.3 201.9" stroke="#fb923c" stroke-width="18"/>
+    <path d="M266.3 201.9L332.6 210.1" stroke="#facc15" stroke-width="18"/>
+    <path d="M332.6 210.1L387.3 225.7" stroke="#ef4444" stroke-width="18"/>
+  </g>
+  <circle cx="129.8" cy="191.2" r="23" fill="#ef4444" stroke="#0f172a" stroke-width="7"/><circle cx="387.3" cy="225.7" r="23" fill="#ef4444" stroke="#0f172a" stroke-width="7"/>
+  </g>
 </svg>
