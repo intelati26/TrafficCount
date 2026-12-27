@@ -4,7 +4,7 @@ import { laneUtilizationSql } from '../utils/laneUtilization';
 import type * as DuckDB from '@duckdb/duckdb-wasm';
 import type { TrafficSegment, ContinuousCountStation, MoDOTMapDocument } from '../types/traffic';
 import { readLocalManifest, getLocalFile } from './localData';
-import { RETIRED_DOCUMENT_IDS } from '../data/stateRegistry';
+import { INITIAL_MULTI_STATE_DOCUMENTS, RETIRED_DOCUMENT_IDS } from '../data/stateRegistry';
 import { countyName, countyCodes } from '../data/countyNames';
 
 const BASE = '/data/q/';
@@ -318,7 +318,9 @@ export const queryDb = {
   async documents(state: string): Promise<MoDOTMapDocument[]> {
     const src = await view(state, 'docs');
     if (!src) return [];
-    return (await query(`SELECT * FROM ${src} ORDER BY year DESC, title`)).filter(r => !RETIRED_DOCUMENT_IDS.has(r.id)).map(r => ({
+    // only entries the bundled catalog lacks: the bundled one is newer and carries the user's own archive marks and notes
+    const have = new Set(INITIAL_MULTI_STATE_DOCUMENTS.map(d => d.id));
+    return (await query(`SELECT * FROM ${src} ORDER BY year DESC, title`)).filter(r => !RETIRED_DOCUMENT_IDS.has(r.id) && !have.has(r.id)).map(r => ({
       id: r.id, stateCode: r.state, agencyAcronym: r.agency ?? undefined, title: r.title, year: num(r.year), category: r.category,
       districtId: r.district_id ?? undefined, districtName: r.district_name ?? undefined, format: r.format,
       fileSizeMb: num(r.size_mb), fileSizeBytes: Math.round(num(r.size_mb) * 1048576), sha256Hash: r.sha256, officialUrl: r.official_url,

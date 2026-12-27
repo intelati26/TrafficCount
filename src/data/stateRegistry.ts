@@ -1,3 +1,4 @@
+import { STATE_MAP_DOCUMENTS } from './stateMapArchives';
 import { MODOT_MAP_DOCUMENTS } from './modotArchive';
 import { StateConfig, TrafficSegment, ContinuousCountStation, MoDOTMapDocument, CorridorComparison } from '../types/traffic';
 import { 
@@ -1938,25 +1939,7 @@ export const INITIAL_MULTI_STATE_DOCUMENTS: MoDOTMapDocument[] = [
     agencyAcronym: 'MoDOT'
   })),
 
-  // Arkansas (ARDOT)
-  {
-    id: 'doc-ar-2024-statewide',
-    stateCode: 'AR',
-    agencyAcronym: 'ARDOT',
-    title: '2024 Arkansas Average Daily Traffic (ADT) Map',
-    year: 2024,
-    category: 'Statewide Map',
-    format: 'PDF',
-    fileSizeMb: 16.4,
-    fileSizeBytes: 17196646,
-    sha256Hash: 'd912837491028374910283749102837491028374910283749102837491028374',
-    officialUrl: 'https://www.ardot.gov/wp-content/uploads/2024/06/2024-Statewide-ADT.pdf',
-    description: 'Official Arkansas state highway system traffic volume map prepared by ARDOT Transportation Planning & Policy.',
-    coverageArea: 'State of Arkansas (75 Counties)',
-    sheetCount: 1,
-    resolutionDpi: 300,
-    vectorFeaturesCount: 10450
-  },
+  ...STATE_MAP_DOCUMENTS,
 ];
 
 /** Catalog entries that were removed because their links lead nowhere (checked 2026-12-27). Copies already saved on a device or in built files are dropped. */
@@ -1982,6 +1965,7 @@ export const RETIRED_DOCUMENT_IDS = new Set<string>([
   'doc-2010-statewide',
   'doc-2000-statewide',
   'doc-ccs-report-2024',
+  'doc-ar-2024-statewide',
   'doc-il-2024-statewide',
   'doc-il-2024-chicago',
   'doc-ks-2024-statewide',

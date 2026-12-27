@@ -134,6 +134,7 @@ export interface ContinuousCountStation {
 export type DocumentCategory = 
   | 'Statewide Map'
   | 'District Map'
+  | 'County Map'
   | 'Urban Area Inset'
   | 'Commercial Vehicle Map'
   | 'Continuous Count Report'

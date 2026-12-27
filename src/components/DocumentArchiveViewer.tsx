@@ -284,12 +284,7 @@ export const DocumentArchiveViewer: React.FC<DocumentArchiveViewerProps> = ({
                 className="w-full bg-slate-900 border border-slate-800 rounded px-2 py-1 text-xs text-slate-300"
               >
                 <option value="all">All Categories</option>
-                <option value="Statewide Map">Statewide Maps</option>
-                <option value="District Map">District Maps</option>
-                <option value="Urban Area Inset">Urban Insets</option>
-                <option value="Commercial Vehicle Map">Commercial / Trucks</option>
-                <option value="Continuous Count Report">CCS Reports</option>
-                <option value="Historical Archive">Historical Archives</option>
+                {[...new Set(documents.map((d) => d.category))].sort().map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
 
@@ -340,7 +335,7 @@ export const DocumentArchiveViewer: React.FC<DocumentArchiveViewerProps> = ({
                     <span>·</span>
                     <span>{doc.fileMeasured ? `${doc.fileSizeMb} MB` : doc.format}</span>
                     <span>·</span>
-                    <span>{doc.districtName || 'Statewide'}</span>
+                    <span>{doc.districtName || doc.coverageArea}</span>
                   </div>
 
                   <div className="flex items-center gap-1">

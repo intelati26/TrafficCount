@@ -142,7 +142,7 @@ export default function App() {
         next.length ? [...prev.filter((x) => x.stateCode !== activeStateCode), ...next] : prev;
       setSegments((p) => swap(p, segs));
       setStations((p) => swap(p, stas));
-      setDocuments((p) => swap(p, docs));
+      setDocuments((p) => { const have = new Set(p.map((d) => d.id)); return [...p, ...docs.filter((d) => !have.has(d.id))]; });
     })().catch((e) => console.warn('Parquet data unavailable, using bundled samples:', e));
     return () => { cancelled = true; };
   }, [activeStateCode]);
@@ -189,7 +189,8 @@ export default function App() {
 
   // State-filtered datasets for active state
   const filteredDocuments = useMemo(() => {
-    return documents.filter((d) => d.stateCode === activeStateCode || !d.stateCode);
+    return documents.filter((d) => d.stateCode === activeStateCode || !d.stateCode)
+      .sort((a, b) => b.year - a.year || Number(b.category === 'Statewide Map') - Number(a.category === 'Statewide Map') || a.title.localeCompare(b.title, undefined, { numeric: true }));
   }, [documents, activeStateCode]);
 
   const filteredSegments = useMemo(() => {
