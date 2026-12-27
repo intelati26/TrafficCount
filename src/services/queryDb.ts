@@ -4,6 +4,7 @@ import { laneUtilizationSql } from '../utils/laneUtilization';
 import type * as DuckDB from '@duckdb/duckdb-wasm';
 import type { TrafficSegment, ContinuousCountStation, MoDOTMapDocument } from '../types/traffic';
 import { readLocalManifest, getLocalFile } from './localData';
+import { countyName, countyCodes } from '../data/countyNames';
 
 const BASE = '/data/q/';
 
@@ -122,7 +123,16 @@ async function perYear(state: string, kind: 'hist' | 'attr', ids: string[]): Pro
   return out;
 }
 
-function mapRow(r: Record<string, any>, coordinates: [number, number][]): TrafficSegment {
+/**
+ * True when a state's county column holds FIPS codes (HPMS builds). Mississippi's and Arkansas's own services number counties
+ * their own way, so a file imported without its manifest is only assumed to be HPMS for the other states.
+ */
+async function hasFipsCounties(state: string): Promise<boolean> {
+  const src = (await manifest())?.files.find(f => f.state === state && f.kind === 'seg')?.source ?? '';
+  return /HPMS/i.test(src) || (/^imported/.test(src) && state !== 'MS' && state !== 'AR');
+}
+
+function mapRow(r: Record<string, any>, coordinates: [number, number][], fips: boolean): TrafficSegment {
       const history: Record<number, number> = {};
   for (const k of Object.keys(r)) {
     const m = /^aadt_(\d{4})$/.exec(k);
@@ -132,7 +142,7 @@ function mapRow(r: Record<string, any>, coordinates: [number, number][]): Traffi
   const aadt: Record<string, number> = {};
   for (const y of [2018, 2019, 2020, 2021, 2022, 2023]) aadt[`aadt${y}`] = history[y] ?? 0;
   return {
-    id: r.id, stateCode: r.state, route: r.route, routeType: r.route_type, districtId: r.district_id, county: r.county,
+    id: r.id, stateCode: r.state, route: r.route, routeType: r.route_type, districtId: r.district_id, county: fips ? countyName(r.state, r.county ?? '') : r.county,
     description: r.description, logmileStart: num(r.mp_start), logmileEnd: num(r.mp_end), lanes: num(r.lanes),
     speedLimit: num(r.speed_limit), functionalClass: r.fclass,
     connectedSegmentIds: JSON.parse(r.connected_ids ?? '[]'), mileageLength: r.mileage_length ?? undefined,
@@ -212,7 +222,8 @@ export const queryDb = {
     // with a limit, keep the busiest segments (the ones that matter most when zoomed out)
     const order = opts.limit ? 'ORDER BY aadt_cur DESC NULLS LAST' : 'ORDER BY route, mp_start';
     const rows = await query(`SELECT * FROM ${src} ${where} ${order} ${opts.limit ? `LIMIT ${Math.floor(+opts.limit)}` : ''}`);
-    return rows.map(r => mapRow(r, decodeGeom(r[opts.lowRes ? 'geom_lo' : 'geom']).flat()));
+    const fips = await hasFipsCounties(state);
+    return rows.map(r => mapRow(r, decodeGeom(r[opts.lowRes ? 'geom_lo' : 'geom']).flat(), fips));
   },
 
   /**
@@ -225,20 +236,21 @@ export const queryDb = {
     const cols = new Set((await query(`SELECT column_name FROM (DESCRIBE SELECT * FROM ${src})`)).map(r => r.column_name as string));
     const esc = (x: string) => x.replace(/'/g, "''").replace(/[%_\\]/g, m => '\\' + m);
     const conds = ['has_count = 1'];
+    const fips = await hasFipsCounties(state);
     if (o.recentOnly) { const latest = (await manifest())?.files.find(f => f.state === state && f.kind === 'seg')?.latest; if (latest) conds.push(`aadt_year >= ${latest - 1}`); }
-    if (o.search?.trim()) { const t = esc(o.search.trim().toLowerCase()); conds.push(`(lower(route) LIKE '%${t}%' ESCAPE '\\' OR lower(description) LIKE '%${t}%' ESCAPE '\\' OR lower(county) LIKE '%${t}%' ESCAPE '\\' OR lower(fclass) LIKE '%${t}%' ESCAPE '\\')`); }
+    if (o.search?.trim()) { const t = esc(o.search.trim().toLowerCase()); const codes = fips ? countyCodes(state, o.search) : []; const countyMatch = codes.length ? `try_cast(county AS INT) IN (${codes.join(',')})` : `lower(county) LIKE '%${t}%' ESCAPE '\\'`; conds.push(`(lower(route) LIKE '%${t}%' ESCAPE '\\' OR lower(description) LIKE '%${t}%' ESCAPE '\\' OR ${countyMatch} OR lower(fclass) LIKE '%${t}%' ESCAPE '\\')`); }
     if (o.district && o.district !== 'all') conds.push(`district_id = '${o.district.replace(/'/g, "''")}'`);
     if (o.minAadt) conds.push(`aadt_cur >= ${+o.minAadt}`);
     if (o.minTruckPct) conds.push(`commercial_pct >= ${+o.minTruckPct}`);
     const luSql = laneUtilizationSql(cols);
     if (o.minVphPerLane && luSql) conds.push(`${luSql} >= ${+o.minVphPerLane}`);
     const where = 'WHERE ' + conds.join(' AND ');
-    const sortMap: Record<string, string> = { route: 'route', county: 'county', districtId: 'district_id', aadtCurrent: 'aadt_cur', aadt2023: cols.has('aadt_2023') ? 'aadt_2023' : 'aadt_cur', commercialAadt: 'commercial_aadt', commercialPercent: 'commercial_pct', peakHourVolume: 'peak_hour_volume', lanes: 'lanes', speedLimit: 'speed_limit', ...(luSql ? { vphPerLane: luSql } : {}) };
+    const sortMap: Record<string, string> = { route: 'route', county: fips ? 'try_cast(county AS INT)' : 'county', districtId: 'district_id', aadtCurrent: 'aadt_cur', aadt2023: cols.has('aadt_2023') ? 'aadt_2023' : 'aadt_cur', commercialAadt: 'commercial_aadt', commercialPercent: 'commercial_pct', peakHourVolume: 'peak_hour_volume', lanes: 'lanes', speedLimit: 'speed_limit', ...(luSql ? { vphPerLane: luSql } : {}) };
     const sort = sortMap[o.sort ?? 'aadtCurrent'] ?? 'aadt_cur';
     const select = o.withGeometry ? '*' : '* EXCLUDE (geom, geom_lo)';
     const [{ n }] = await query(`SELECT count(*)::INT n FROM ${src} ${where}`);
     const rows = await query(`SELECT ${select} FROM ${src} ${where} ORDER BY ${sort} ${o.dir === 'asc' ? 'ASC' : 'DESC'} NULLS LAST, id LIMIT ${Math.min(Math.max(Math.floor(o.limit ?? 200), 1), 200000)} OFFSET ${Math.max(Math.floor(o.offset ?? 0), 0)}`);
-    return { total: num(n), rows: rows.map(r => mapRow(r, o.withGeometry ? decodeGeom(r.geom).flat() : [])) };
+    return { total: num(n), rows: rows.map(r => mapRow(r, o.withGeometry ? decodeGeom(r.geom).flat() : [], fips)) };
   },
 
   /** Years that have AADT values in a state's main file (columns aadt_YYYY), oldest first. Single-year builds return one year. */

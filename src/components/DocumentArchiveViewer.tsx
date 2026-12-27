@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { MoDOTMapDocument, DocumentCategory, MoDOTDistrictId } from '../types/traffic';
 import { trafficDb } from '../services/db';
+import { STATE_CONFIGS } from '../data/stateRegistry';
 
 interface DocumentArchiveViewerProps {
   documents: MoDOTMapDocument[];
@@ -41,7 +42,12 @@ export const DocumentArchiveViewer: React.FC<DocumentArchiveViewerProps> = ({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedYear, setSelectedYear] = useState<string>('all');
-  const [activeDocument, setActiveDocument] = useState<MoDOTMapDocument>(documents[0]);
+  const [activeDocument, setActiveDocument] = useState<MoDOTMapDocument | undefined>(documents[0]);
+
+  // Follow the list: a state switch or a refreshed record must not leave the old document on screen
+  useEffect(() => {
+    setActiveDocument((cur) => documents.find((d) => d.id === cur?.id) ?? documents[0]);
+  }, [documents]);
   
   // Viewer state
   const [viewerZoom, setViewerZoom] = useState<number>(1);
@@ -54,6 +60,7 @@ export const DocumentArchiveViewer: React.FC<DocumentArchiveViewerProps> = ({
 
   const [saveNote, setSaveNote] = useState<string>('');
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const pixelsPerMile = useRef<number>(0);
   const viewerContainerRef = useRef<HTMLDivElement>(null);
 
   // Filtered documents
@@ -80,7 +87,7 @@ export const DocumentArchiveViewer: React.FC<DocumentArchiveViewerProps> = ({
   // Render Cartographic Canvas Preview
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !activeDocument) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
@@ -131,88 +138,34 @@ export const DocumentArchiveViewer: React.FC<DocumentArchiveViewerProps> = ({
     }
     ctx.restore();
 
-    // Draw stylized Missouri state outline on the sheet
-    ctx.save();
-    ctx.translate(w / 2 - 200, h / 2 - 170);
-    ctx.scale(0.85, 0.85);
+    // Outline and main cities of the document's own state (a locator, not the map itself)
+    const cfg = STATE_CONFIGS[activeDocument.stateCode ?? 'MO'];
+    pixelsPerMile.current = 0;
+    if (cfg) {
+      const cosLat = Math.cos(((cfg.bounds.minLat + cfg.bounds.maxLat) / 2) * Math.PI / 180);
+      const xs = cfg.borderPoints.map(([lng]) => lng * cosLat), ys = cfg.borderPoints.map(([, lat]) => lat);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      const k = Math.min(620 / (x1 - x0), 540 / (y1 - y0));
+      const at = ([lng, lat]: [number, number]): [number, number] => [w / 2 + (lng * cosLat - (x0 + x1) / 2) * k, 320 - (lat - (y0 + y1) / 2) * k];
+      pixelsPerMile.current = k / 69.05; // miles per degree of latitude
 
-    // State fill & stroke
-    ctx.fillStyle = viewerMode === 'cartographic' ? '#f1f5f9' : 'rgba(30, 41, 59, 0.8)';
-    ctx.strokeStyle = viewerMode === 'blueprint' ? '#0ea5e9' : (viewerMode === 'monochrome' ? '#a1a1aa' : '#475569');
-    ctx.lineWidth = 2.5;
+      ctx.fillStyle = viewerMode === 'cartographic' ? '#f1f5f9' : 'rgba(30, 41, 59, 0.8)';
+      ctx.strokeStyle = viewerMode === 'blueprint' ? '#0ea5e9' : (viewerMode === 'monochrome' ? '#a1a1aa' : '#475569');
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      cfg.borderPoints.forEach((p, i) => { const [x, y] = at(p); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
 
-    ctx.beginPath();
-    ctx.moveTo(100, 50);
-    ctx.lineTo(550, 50);
-    ctx.lineTo(590, 80);
-    ctx.lineTo(600, 150);
-    ctx.lineTo(615, 230);
-    ctx.lineTo(600, 310);
-    ctx.lineTo(670, 420);
-    ctx.lineTo(720, 460);
-    ctx.lineTo(720, 520);
-    ctx.lineTo(670, 520);
-    ctx.lineTo(660, 580);
-    ctx.lineTo(580, 580);
-    ctx.lineTo(580, 520);
-    ctx.lineTo(190, 520);
-    ctx.lineTo(190, 230);
-    ctx.lineTo(150, 180);
-    ctx.lineTo(100, 110);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Draw Highway Corridors on sheet
-    // I-70
-    ctx.strokeStyle = '#b91c1c';
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.moveTo(190, 230); // KC
-    ctx.lineTo(390, 235); // Columbia
-    ctx.lineTo(600, 235); // St Louis
-    ctx.stroke();
-
-    // I-44
-    ctx.strokeStyle = '#ea580c';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(600, 245);
-    ctx.lineTo(470, 330); // Rolla
-    ctx.lineTo(320, 420); // Springfield
-    ctx.lineTo(190, 450); // Joplin
-    ctx.stroke();
-
-    // I-55
-    ctx.strokeStyle = '#d97706';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(600, 255);
-    ctx.lineTo(670, 420); // Cape Girardeau
-    ctx.lineTo(660, 580); // Bootheel
-    ctx.stroke();
-
-    // US-65
-    ctx.strokeStyle = '#059669';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(320, 235);
-    ctx.lineTo(320, 420);
-    ctx.lineTo(320, 490); // Branson
-    ctx.stroke();
-
-    // US-63
-    ctx.strokeStyle = '#0284c7';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(410, 50);
-    ctx.lineTo(400, 235);
-    ctx.lineTo(400, 290); // Jeff City
-    ctx.lineTo(470, 330); // Rolla
-    ctx.lineTo(490, 520); // West Plains
-    ctx.stroke();
-
-    ctx.restore();
+      ctx.font = '12px sans-serif';
+      ctx.fillStyle = viewerMode === 'cartographic' ? '#0f172a' : '#f8fafc';
+      for (const c of cfg.majorCities) {
+        const [x, y] = at(c.coordinates);
+        ctx.beginPath(); ctx.arc(x, y, c.isCapital ? 5 : 3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillText(c.name, x + 8, y + 4);
+      }
+    }
 
     // Cartographic Title Block (Bottom Right Corner)
     const tbX = w - 380;
@@ -252,40 +205,6 @@ export const DocumentArchiveViewer: React.FC<DocumentArchiveViewerProps> = ({
     ctx.font = 'bold 9px monospace';
     ctx.fillStyle = '#10b981';
     ctx.fillText(`NOT THE ${agency.toUpperCase()} DOCUMENT`, tbX + 22, tbY + 170);
-
-    // Legend Block (Bottom Left)
-    const legX = 40;
-    const legY = h - 170;
-    ctx.fillStyle = viewerMode === 'cartographic' ? '#ffffff' : '#020617';
-    ctx.fillRect(legX, legY, 240, 130);
-    ctx.strokeRect(legX, legY, 240, 130);
-
-    ctx.font = 'bold 11px sans-serif';
-    ctx.fillStyle = viewerMode === 'cartographic' ? '#0f172a' : '#f8fafc';
-    ctx.fillText('TRAFFIC FLOW BANDWIDTH', legX + 12, legY + 20);
-
-    // Legend line swatches
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = '#b91c1c';
-    ctx.beginPath(); ctx.moveTo(legX + 12, legY + 40); ctx.lineTo(legX + 42, legY + 40); ctx.stroke();
-    ctx.font = '10px sans-serif';
-    ctx.fillText('100,000+ AADT', legX + 50, legY + 44);
-
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = '#ea580c';
-    ctx.beginPath(); ctx.moveTo(legX + 12, legY + 62); ctx.lineTo(legX + 42, legY + 62); ctx.stroke();
-    ctx.fillText('40,000 – 100,000 AADT', legX + 50, legY + 66);
-
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = '#059669';
-    ctx.beginPath(); ctx.moveTo(legX + 12, legY + 84); ctx.lineTo(legX + 42, legY + 84); ctx.stroke();
-    ctx.fillText('15,000 – 40,000 AADT', legX + 50, legY + 88);
-
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = '#0284c7';
-    ctx.beginPath(); ctx.moveTo(legX + 12, legY + 106); ctx.lineTo(legX + 42, legY + 106); ctx.stroke();
-    ctx.fillText('< 15,000 AADT', legX + 50, legY + 110);
-
   }, [activeDocument, viewerMode]);
 
   // Measurement click handler on canvas
@@ -304,15 +223,22 @@ export const DocumentArchiveViewer: React.FC<DocumentArchiveViewerProps> = ({
       const p1 = measurePoints[0];
       const p2 = { x, y };
       setMeasurePoints([p1, p2]);
-      // Calculate pixel distance and map scale (approx 2.5 pixels per mile at this zoom)
+      // Calculate pixel distance and map scale using the scale the outline was drawn at
       const pxDist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
-      const miles = Math.round((pxDist / 2.5) * 10) / 10;
-      setMeasuredDistance(miles);
+      if (pixelsPerMile.current) setMeasuredDistance(Math.round(pxDist / pixelsPerMile.current));
     } else {
       setMeasurePoints([{ x, y }]);
       setMeasuredDistance(null);
     }
   };
+
+  if (!activeDocument) {
+    return (
+      <div className="flex h-full items-center justify-center bg-slate-950 text-slate-400 text-sm p-6 text-center">
+        No {agency} maps are in the catalog yet.
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-full bg-slate-900 text-slate-100 overflow-hidden">
