@@ -197,7 +197,7 @@ export const DocumentArchiveViewer: React.FC<DocumentArchiveViewerProps> = ({
     ctx.fillText(`YEAR OF PUBLICATION: ${activeDocument.year}`, tbX + 14, tbY + 84);
     ctx.fillText(`CATEGORY: ${activeDocument.category.toUpperCase()}`, tbX + 14, tbY + 100);
     ctx.fillText(`COVERAGE: ${activeDocument.coverageArea}`, tbX + 14, tbY + 116);
-    ctx.fillText(`RESOLUTION: ${activeDocument.resolutionDpi} DPI (${activeDocument.format})`, tbX + 14, tbY + 132);
+    ctx.fillText(`FORMAT: ${activeDocument.format}`, tbX + 14, tbY + 132);
     ctx.fillText('Drawn by this app. Open the source file for the map.', tbX + 14, tbY + 148);
 
     ctx.strokeStyle = '#94a3b8';
@@ -300,16 +300,8 @@ export const DocumentArchiveViewer: React.FC<DocumentArchiveViewerProps> = ({
                 onChange={(e) => setSelectedYear(e.target.value)}
                 className="w-full bg-slate-900 border border-slate-800 rounded px-2 py-1 text-xs text-slate-300"
               >
-                <option value="all">All Years (1998 - 2024)</option>
-                <option value="2024">2024 (Current)</option>
-                <option value="2023">2023</option>
-                <option value="2022">2022</option>
-                <option value="2021">2021</option>
-                <option value="2020">2020 (COVID Benchmark)</option>
-                <option value="2019">2019 (Pre-COVID Baseline)</option>
-                <option value="2015">2015</option>
-                <option value="2010">2010</option>
-                <option value="2000">2000</option>
+                <option value="all">All Years</option>
+                {[...new Set(documents.map((d) => d.year))].sort((x, y) => y - x).map((y) => <option key={y} value={y}>{y}</option>)}
               </select>
             </div>
           </div>

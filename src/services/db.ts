@@ -7,7 +7,7 @@ import {
 } from '../types/traffic';
 import { recordTombstone } from './tombstones';
 import { 
-  INITIAL_MULTI_STATE_DOCUMENTS, 
+  INITIAL_MULTI_STATE_DOCUMENTS, RETIRED_DOCUMENT_IDS, 
   INITIAL_MULTI_STATE_SEGMENTS, 
   INITIAL_MULTI_STATE_STATIONS 
 } from '../data/stateRegistry';
@@ -141,6 +141,9 @@ class TrafficDatabase {
       const stored = localStorage.getItem('modot_fallback_db');
       if (stored) {
         this.memoryFallback = JSON.parse(stored);
+        const kept = this.memoryFallback.documents.filter((d) => !RETIRED_DOCUMENT_IDS.has(d.id));
+        const have = new Set(kept.map((d) => d.id));
+        this.memoryFallback.documents = [...kept, ...INITIAL_MULTI_STATE_DOCUMENTS.filter((d) => !have.has(d.id))];
       } else {
         this.memoryFallback = {
           documents: [...INITIAL_MULTI_STATE_DOCUMENTS],
@@ -187,6 +190,14 @@ class TrafficDatabase {
 
           const staTx = tx.objectStore('stations');
           INITIAL_MULTI_STATE_STATIONS.forEach((sta) => staTx.put(sta));
+        } else {
+          // Bring a saved catalog up to date: drop entries whose links are dead, add new ones, keep everything else as the user left it
+          const keysReq = docStore.getAllKeys();
+          keysReq.onsuccess = () => {
+            const have = new Set(keysReq.result as string[]);
+            for (const id of have) if (RETIRED_DOCUMENT_IDS.has(id)) docStore.delete(id);
+            for (const doc of INITIAL_MULTI_STATE_DOCUMENTS) if (!have.has(doc.id)) docStore.put(doc);
+          };
         }
       };
 

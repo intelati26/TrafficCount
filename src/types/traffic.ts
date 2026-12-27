@@ -158,8 +158,8 @@ export interface MoDOTMapDocument {
   previewThumbnailUrl?: string;
   description: string;
   coverageArea: string;
-  sheetCount: number;
-  resolutionDpi: number;
+  sheetCount?: number;
+  resolutionDpi?: number;
   archivedLocally?: boolean;
   archivedAt?: string;
   notes?: string;

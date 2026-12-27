@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { MoDOTMapDocument } from '../types/traffic';
 import { trafficDb } from '../services/db';
+import { downloadFile } from '../utils/exportUtils';
 import { canSaveFiles, openDocument, pickSaveFolder, saveDocumentTo } from '../utils/saveDocument';
 
 interface BatchArchiverModalProps {
@@ -25,9 +26,10 @@ export const BatchArchiverModal: React.FC<BatchArchiverModalProps> = ({
   onClose,
   onRefresh
 }) => {
-  const [selectedPreset, setSelectedPreset] = useState<'all2024' | 'statewideAll' | 'commercial' | 'custom'>('all2024');
+  const latestYear = Math.max(...documents.map((d) => d.year));
+  const [selectedPreset, setSelectedPreset] = useState<'latest' | 'statewide' | 'all' | 'custom'>('latest');
   const [selectedIds, setSelectedIds] = useState<string[]>(
-    documents.filter((d) => d.year === 2024).map((d) => d.id)
+    documents.filter((d) => d.year === latestYear).map((d) => d.id)
   );
 
   const [isArchiving, setIsArchiving] = useState<boolean>(false);
@@ -38,14 +40,14 @@ export const BatchArchiverModal: React.FC<BatchArchiverModalProps> = ({
   const [failed, setFailed] = useState<{ doc: MoDOTMapDocument; reason: string }[]>([]);
   const canSave = canSaveFiles();
 
-  const handlePresetChange = (preset: 'all2024' | 'statewideAll' | 'commercial' | 'custom') => {
+  const handlePresetChange = (preset: 'latest' | 'statewide' | 'all' | 'custom') => {
     setSelectedPreset(preset);
-    if (preset === 'all2024') {
-      setSelectedIds(documents.filter((d) => d.year === 2024).map((d) => d.id));
-    } else if (preset === 'statewideAll') {
+    if (preset === 'latest') {
+      setSelectedIds(documents.filter((d) => d.year === latestYear).map((d) => d.id));
+    } else if (preset === 'statewide') {
       setSelectedIds(documents.filter((d) => d.category === 'Statewide Map').map((d) => d.id));
-    } else if (preset === 'commercial') {
-      setSelectedIds(documents.filter((d) => d.category === 'Commercial Vehicle Map').map((d) => d.id));
+    } else if (preset === 'all') {
+      setSelectedIds(documents.map((d) => d.id));
     }
   };
 
@@ -122,41 +124,41 @@ export const BatchArchiverModal: React.FC<BatchArchiverModalProps> = ({
             <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
-                onClick={() => handlePresetChange('all2024')}
+                onClick={() => handlePresetChange('latest')}
                 className={`p-2.5 rounded-lg border text-left transition ${
-                  selectedPreset === 'all2024'
+                  selectedPreset === 'latest'
                     ? 'bg-slate-800 border-emerald-500 text-white font-medium'
                     : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <div className="font-bold text-slate-200">2024 Maps Package</div>
-                <div className="text-[10px] text-slate-500 mt-0.5">All statewide &amp; 7 districts</div>
+                <div className="font-bold text-slate-200">{documents.length ? `${latestYear} maps` : 'Latest maps'}</div>
+                <div className="text-[10px] text-slate-500 mt-0.5">Newest year in the catalog</div>
               </button>
 
               <button
                 type="button"
-                onClick={() => handlePresetChange('statewideAll')}
+                onClick={() => handlePresetChange('statewide')}
                 className={`p-2.5 rounded-lg border text-left transition ${
-                  selectedPreset === 'statewideAll'
+                  selectedPreset === 'statewide'
                     ? 'bg-slate-800 border-emerald-500 text-white font-medium'
                     : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <div className="font-bold text-slate-200">Statewide (1998-2024)</div>
-                <div className="text-[10px] text-slate-500 mt-0.5">Historical trend master set</div>
+                <div className="font-bold text-slate-200">Statewide maps</div>
+                <div className="text-[10px] text-slate-500 mt-0.5">Whole-state sheets only</div>
               </button>
 
               <button
                 type="button"
-                onClick={() => handlePresetChange('commercial')}
+                onClick={() => handlePresetChange('all')}
                 className={`p-2.5 rounded-lg border text-left transition ${
-                  selectedPreset === 'commercial'
+                  selectedPreset === 'all'
                     ? 'bg-slate-800 border-emerald-500 text-white font-medium'
                     : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <div className="font-bold text-slate-200">Commercial Trucks</div>
-                <div className="text-[10px] text-slate-500 mt-0.5">Freight corridors only</div>
+                <div className="font-bold text-slate-200">Everything</div>
+                <div className="text-[10px] text-slate-500 mt-0.5">{documents.length} maps, all years</div>
               </button>
             </div>
           </div>
@@ -197,7 +199,8 @@ export const BatchArchiverModal: React.FC<BatchArchiverModalProps> = ({
               )}
               {isComplete && failed.length > 0 && (
                 <div className="text-[11px] text-amber-300 pt-1 space-y-1">
-                  <div className="flex items-center gap-1.5"><AlertCircle className="w-4 h-4 shrink-0" />Not saved. Many agency sites block apps from downloading; open these and save them yourself:</div>
+                  <div className="flex items-center gap-1.5"><AlertCircle className="w-4 h-4 shrink-0" />Not saved. Many agency sites, MoDOT included, block web apps from downloading. Open these yourself, or save the link list and run: wget -i map-links.txt</div>
+                  <button type="button" onClick={() => downloadFile(failed.map((f) => f.doc.officialUrl).join('\n') + '\n', 'map-links.txt', 'text/plain')} className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200">Save link list</button>
                   {failed.map(({ doc, reason }) => (
                     <button key={doc.id} type="button" onClick={() => openDocument(doc)} className="block text-left underline text-sky-300 hover:text-sky-200">
                       {doc.title} <span className="text-slate-500">({reason})</span>
