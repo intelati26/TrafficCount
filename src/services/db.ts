@@ -5,8 +5,9 @@ import {
   ArchivedItem,
   NaturalCorridorPackage 
 } from '../types/traffic';
+import { recordTombstone } from './tombstones';
 import { 
-  INITIAL_MULTI_STATE_DOCUMENTS, 
+  INITIAL_MULTI_STATE_DOCUMENTS, RETIRED_DOCUMENT_IDS, 
   INITIAL_MULTI_STATE_SEGMENTS, 
   INITIAL_MULTI_STATE_STATIONS 
 } from '../data/stateRegistry';
@@ -140,6 +141,9 @@ class TrafficDatabase {
       const stored = localStorage.getItem('modot_fallback_db');
       if (stored) {
         this.memoryFallback = JSON.parse(stored);
+        const kept = this.memoryFallback.documents.filter((d) => !RETIRED_DOCUMENT_IDS.has(d.id));
+        const have = new Set(kept.map((d) => d.id));
+        this.memoryFallback.documents = [...kept, ...INITIAL_MULTI_STATE_DOCUMENTS.filter((d) => !have.has(d.id))];
       } else {
         this.memoryFallback = {
           documents: [...INITIAL_MULTI_STATE_DOCUMENTS],
@@ -186,6 +190,14 @@ class TrafficDatabase {
 
           const staTx = tx.objectStore('stations');
           INITIAL_MULTI_STATE_STATIONS.forEach((sta) => staTx.put(sta));
+        } else {
+          // Bring a saved catalog up to date: drop entries whose links are dead, add new ones, keep everything else as the user left it
+          const keysReq = docStore.getAllKeys();
+          keysReq.onsuccess = () => {
+            const have = new Set(keysReq.result as string[]);
+            for (const id of have) if (RETIRED_DOCUMENT_IDS.has(id)) docStore.delete(id);
+            for (const doc of INITIAL_MULTI_STATE_DOCUMENTS) if (!have.has(doc.id)) docStore.put(doc);
+          };
         }
       };
 
@@ -218,8 +230,11 @@ class TrafficDatabase {
   // Put / Upsert
   public async put<T extends { id: string }>(
     storeName: 'documents' | 'segments' | 'stations' | 'archives' | 'custom_counts', 
-    item: T
+    item: T,
+    opts: { keepStamp?: boolean } = {}
   ): Promise<void> {
+    // user-owned stores carry updatedAt so notes/settings can be merged between devices (see userState.ts)
+    if ((storeName === 'archives' || storeName === 'custom_counts') && !opts.keepStamp) item = { ...item, updatedAt: new Date().toISOString() };
     const db = await this.initDatabase();
     if (!db) {
       const list = this.memoryFallback[storeName] as any[];
@@ -250,8 +265,10 @@ class TrafficDatabase {
   // Delete
   public async delete(
     storeName: 'documents' | 'segments' | 'stations' | 'archives' | 'custom_counts', 
-    id: string
+    id: string,
+    opts: { silent?: boolean } = {}
   ): Promise<void> {
+    if (!opts.silent) recordTombstone(storeName, id); // remember the deletion so a merge from another device does not resurrect it
     const db = await this.initDatabase();
     if (!db) {
       const list = this.memoryFallback[storeName] as any[];
@@ -298,9 +315,9 @@ class TrafficDatabase {
         title: doc.title,
         type: 'document',
         dateArchived: new Date().toISOString(),
-        sizeBytes: doc.fileSizeBytes,
+        sizeBytes: doc.fileMeasured ? doc.fileSizeBytes : 0,
         tags: [doc.category, doc.year.toString(), doc.districtName || 'Statewide'],
-        notes: notes || 'Archived map (source: MoDOT)',
+        notes: notes || `Archived map (source: ${doc.agencyAcronym ?? 'state DOT'})`,
         dataPayload: doc
       };
       await this.put('archives', archiveItem);

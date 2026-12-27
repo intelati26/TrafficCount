@@ -15,6 +15,10 @@ export function downloadFile(content: string, fileName: string, contentType: str
   URL.revokeObjectURL(url);
 }
 
+/** GeoJSON geometry of a section. Sections drawn in several pieces stay separate, so no line is drawn across the gaps. */
+export const segmentGeometry = (s: Pick<TrafficSegment, 'coordinates' | 'lines'>) =>
+  s.lines ? { type: 'MultiLineString' as const, coordinates: s.lines } : { type: 'LineString' as const, coordinates: s.coordinates };
+
 /**
  * Converts traffic segments into standard GeoJSON FeatureCollection
  */
@@ -30,10 +34,7 @@ export function exportSegmentsToGeoJSON(segments: TrafficSegment[]): string {
     features: segments.map((seg) => ({
       type: 'Feature',
       id: seg.id,
-      geometry: {
-        type: 'LineString',
-        coordinates: seg.coordinates
-      },
+      geometry: segmentGeometry(seg),
       properties: {
         route: seg.route,
         routeType: seg.routeType,
@@ -138,8 +139,8 @@ export function exportDocumentsToCSV(docs: MoDOTMapDocument[]): string {
     `"${doc.category}"`,
     `"${doc.districtName || 'Statewide'}"`,
     `"${doc.format}"`,
-    doc.fileSizeMb,
-    `"${doc.sha256Hash}"`,
+    doc.fileMeasured ? doc.fileSizeMb : '',
+    `"${doc.fileMeasured ? doc.sha256Hash : ''}"`,
     doc.archivedLocally ? 'YES' : 'NO',
     `"${doc.officialUrl}"`,
     `"${doc.coverageArea.replace(/"/g, '""')}"`

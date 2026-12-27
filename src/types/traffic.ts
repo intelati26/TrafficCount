@@ -43,7 +43,9 @@ export type FunctionalClass =
   | 'Freeway & Expressway'
   | 'Other Principal Arterial'
   | 'Minor Arterial'
-  | 'Major Collector';
+  | 'Major Collector'
+  | 'Minor Collector'
+  | 'Local';
 
 export interface TrafficSegment {
   id: string;
@@ -72,6 +74,15 @@ export interface TrafficSegment {
   aadt2020: number; // COVID dip
   aadt2019: number; // pre-COVID baseline
   aadt2018: number;
+  /** Every year available from the source (Parquet builds can hold 20+ years). Keys are years. */
+  aadtHistory?: Record<number, number>;
+  /** Latest-year core statistics kept in the main data file (lanes, shoulders, crashes, trucks...), keyed by source field name. */
+  core?: Record<string, string | number>;
+  /** Whether aadt is a two-way total or per direction; ramp/connector sections are flagged because their value is often copied from the mainline. */
+  aadtBasis?: string;
+  aadtFlag?: string | null;
+  segKey?: string;
+  countYear?: number;
   
   // Commercial & Classification metrics
   commercialAadt: number;
@@ -84,6 +95,7 @@ export interface TrafficSegment {
   
   // Geo coordinates for map rendering
   coordinates: [number, number][]; // [[lng, lat], ...]
+  lines?: [number, number][][]; // set only when the section is drawn in several separate pieces; coordinates then holds them joined end to end
   centerPoint: [number, number]; // [lng, lat]
 }
 
@@ -123,6 +135,7 @@ export interface ContinuousCountStation {
 export type DocumentCategory = 
   | 'Statewide Map'
   | 'District Map'
+  | 'County Map'
   | 'Urban Area Inset'
   | 'Commercial Vehicle Map'
   | 'Continuous Count Report'
@@ -141,12 +154,14 @@ export interface MoDOTMapDocument {
   fileSizeMb: number;
   fileSizeBytes: number;
   sha256Hash: string;
+  /** True once size and checksum were measured from the actual file. Catalog entries start unmeasured. */
+  fileMeasured?: boolean;
   officialUrl: string;
   previewThumbnailUrl?: string;
   description: string;
   coverageArea: string;
-  sheetCount: number;
-  resolutionDpi: number;
+  sheetCount?: number;
+  resolutionDpi?: number;
   archivedLocally?: boolean;
   archivedAt?: string;
   notes?: string;

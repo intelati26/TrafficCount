@@ -1,7 +1,8 @@
+import { STATE_MAP_DOCUMENTS } from './stateMapArchives';
+import { MODOT_MAP_DOCUMENTS } from './modotArchive';
 import { StateConfig, TrafficSegment, ContinuousCountStation, MoDOTMapDocument, CorridorComparison } from '../types/traffic';
 import { 
   MODOT_DISTRICTS, 
-  MODOT_MAP_DOCUMENTS, 
   TRAFFIC_SEGMENTS, 
   CONTINUOUS_COUNT_STATIONS, 
   CORRIDOR_COMPARISONS 
@@ -1938,183 +1939,39 @@ export const INITIAL_MULTI_STATE_DOCUMENTS: MoDOTMapDocument[] = [
     agencyAcronym: 'MoDOT'
   })),
 
-  // Illinois (IDOT)
-  {
-    id: 'doc-il-2024-statewide',
-    stateCode: 'IL',
-    agencyAcronym: 'IDOT',
-    title: '2024 Illinois Official Statewide Traffic Flow Map',
-    year: 2024,
-    category: 'Statewide Map',
-    format: 'GeoPDF',
-    fileSizeMb: 21.2,
-    fileSizeBytes: 22229811,
-    sha256Hash: 'f412837491028374910283749102837491028374910283749102837491028374',
-    officialUrl: 'https://idot.illinois.gov/content/dam/soi/en/web/idot/documents/transportation-system/maps/traffic-counts/2024_Statewide_Traffic_Counts.pdf',
-    description: 'State of Illinois official Annual Average Daily Traffic (AADT) flow map with interstate and state marked routes.',
-    coverageArea: 'State of Illinois (102 Counties)',
-    sheetCount: 1,
-    resolutionDpi: 300,
-    vectorFeaturesCount: 16400
-  },
-  {
-    id: 'doc-il-2024-chicago',
-    stateCode: 'IL',
-    agencyAcronym: 'IDOT',
-    title: '2024 Chicago Regional Expressways Traffic Volume Map',
-    year: 2024,
-    category: 'Urban Area Inset',
-    districtId: 'idot-d1',
-    districtName: 'District 1 (Chicago Metro)',
-    format: 'PDF',
-    fileSizeMb: 14.8,
-    fileSizeBytes: 15518924,
-    sha256Hash: 'a812837491028374910283749102837491028374910283749102837491028374',
-    officialUrl: 'https://idot.illinois.gov/content/dam/soi/en/web/idot/documents/transportation-system/maps/traffic-counts/2024_Chicago_Expressway_Counts.pdf',
-    description: 'Comprehensive high-volume expressway counts for Cook, DuPage, Will, and Lake Counties.',
-    coverageArea: 'Northeastern Illinois Regional Area',
-    sheetCount: 1,
-    resolutionDpi: 400,
-    vectorFeaturesCount: 4890
-  },
-
-  // Kansas (KDOT)
-  {
-    id: 'doc-ks-2024-statewide',
-    stateCode: 'KS',
-    agencyAcronym: 'KDOT',
-    title: '2024 Kansas State Highway System Traffic Flow Map',
-    year: 2024,
-    category: 'Statewide Map',
-    format: 'GeoPDF',
-    fileSizeMb: 15.6,
-    fileSizeBytes: 16357785,
-    sha256Hash: 'b912837491028374910283749102837491028374910283749102837491028374',
-    officialUrl: 'https://www.ksdot.gov/bureaus/burtransplan/maps/Traffic/2024StatewideTrafficFlow.pdf',
-    description: 'Official 2024 Kansas State Highway System AADT volume map prepared by KDOT Bureau of Transportation Planning.',
-    coverageArea: 'State of Kansas (105 Counties)',
-    sheetCount: 1,
-    resolutionDpi: 300,
-    vectorFeaturesCount: 11200
-  },
-
-  // Iowa (Iowa DOT)
-  {
-    id: 'doc-ia-2024-statewide',
-    stateCode: 'IA',
-    agencyAcronym: 'Iowa DOT',
-    title: '2024 Iowa State Highway Traffic Flow Map',
-    year: 2024,
-    category: 'Statewide Map',
-    format: 'GeoPDF',
-    fileSizeMb: 14.1,
-    fileSizeBytes: 14784921,
-    sha256Hash: 'c912837491028374910283749102837491028374910283749102837491028374',
-    officialUrl: 'https://iowadot.gov/maps/traffic/2024StatewideTrafficMap.pdf',
-    description: 'Annual Average Daily Traffic on primary highways and interstate routes in Iowa.',
-    coverageArea: 'State of Iowa (99 Counties)',
-    sheetCount: 1,
-    resolutionDpi: 300,
-    vectorFeaturesCount: 9800
-  },
-
-  // Arkansas (ARDOT)
-  {
-    id: 'doc-ar-2024-statewide',
-    stateCode: 'AR',
-    agencyAcronym: 'ARDOT',
-    title: '2024 Arkansas Average Daily Traffic (ADT) Map',
-    year: 2024,
-    category: 'Statewide Map',
-    format: 'PDF',
-    fileSizeMb: 16.4,
-    fileSizeBytes: 17196646,
-    sha256Hash: 'd912837491028374910283749102837491028374910283749102837491028374',
-    officialUrl: 'https://www.ardot.gov/wp-content/uploads/2024/06/2024-Statewide-ADT.pdf',
-    description: 'Official Arkansas state highway system traffic volume map prepared by ARDOT Transportation Planning & Policy.',
-    coverageArea: 'State of Arkansas (75 Counties)',
-    sheetCount: 1,
-    resolutionDpi: 300,
-    vectorFeaturesCount: 10450
-  },
-
-  // Tennessee (TDOT)
-  {
-    id: 'doc-tn-2024-statewide',
-    stateCode: 'TN',
-    agencyAcronym: 'TDOT',
-    title: '2024 Tennessee Statewide Traffic History & AADT Lines',
-    year: 2024,
-    category: 'Statewide Map',
-    format: 'GeoPDF',
-    fileSizeMb: 18.9,
-    fileSizeBytes: 19818086,
-    sha256Hash: 'e912837491028374910283749102837491028374910283749102837491028374',
-    officialUrl: 'https://www.tn.gov/content/dam/tn/tdot/documents/2024_Statewide_AADT_Map.pdf',
-    description: 'Tennessee official Annual Average Daily Traffic lines mapped across the TDOT linear reference roadway system.',
-    coverageArea: 'State of Tennessee (95 Counties)',
-    sheetCount: 1,
-    resolutionDpi: 300,
-    vectorFeaturesCount: 14800
-  },
-
-  // Kentucky (KYTC)
-  {
-    id: 'doc-ky-2024-statewide',
-    stateCode: 'KY',
-    agencyAcronym: 'KYTC',
-    title: '2024 Kentucky Official Highway Traffic Flow Map',
-    year: 2024,
-    category: 'Statewide Map',
-    format: 'GeoPDF',
-    fileSizeMb: 17.2,
-    fileSizeBytes: 18035507,
-    sha256Hash: 'f912837491028374910283749102837491028374910283749102837491028374',
-    officialUrl: 'https://transportation.ky.gov/Planning/Documents/2024_Statewide_Traffic_Flow.pdf',
-    description: 'Official Kentucky Transportation Cabinet statewide highway traffic volume and commercial truck flow map.',
-    coverageArea: 'Commonwealth of Kentucky (120 Counties)',
-    sheetCount: 1,
-    resolutionDpi: 300,
-    vectorFeaturesCount: 13900
-  },
-
-  // Nebraska (NDOT)
-  {
-    id: 'doc-ne-2024-statewide',
-    stateCode: 'NE',
-    agencyAcronym: 'NDOT',
-    title: '2024 Nebraska State Highway System Traffic Flow Map',
-    year: 2024,
-    category: 'Statewide Map',
-    format: 'PDF',
-    fileSizeMb: 13.8,
-    fileSizeBytes: 14470348,
-    sha256Hash: '1912837491028374910283749102837491028374910283749102837491028374',
-    officialUrl: 'https://dot.nebraska.gov/media/2024-statewide-traffic-flow-map.pdf',
-    description: 'Annual Average Daily Traffic on Nebraska state highway system routes and interstate connectors.',
-    coverageArea: 'State of Nebraska (93 Counties)',
-    sheetCount: 1,
-    resolutionDpi: 300,
-    vectorFeaturesCount: 9400
-  },
-
-  // Oklahoma (ODOT)
-  {
-    id: 'doc-ok-2024-statewide',
-    stateCode: 'OK',
-    agencyAcronym: 'ODOT',
-    title: '2024 Oklahoma Highway System AADT Flow Map',
-    year: 2024,
-    category: 'Statewide Map',
-    format: 'GeoPDF',
-    fileSizeMb: 16.5,
-    fileSizeBytes: 17301504,
-    sha256Hash: '2912837491028374910283749102837491028374910283749102837491028374',
-    officialUrl: 'https://oklahoma.gov/content/dam/ok/en/odot/documents/2024-traffic-flow-map.pdf',
-    description: 'Annual Average Daily Traffic (AADT) volume on state highways and turnpikes prepared by ODOT Traffic Monitoring.',
-    coverageArea: 'State of Oklahoma (77 Counties)',
-    sheetCount: 1,
-    resolutionDpi: 300,
-    vectorFeaturesCount: 11900
-  }
+  ...STATE_MAP_DOCUMENTS,
 ];
+
+/** Catalog entries that were removed because their links lead nowhere (checked 2026-12-27). Copies already saved on a device or in built files are dropped. */
+export const RETIRED_DOCUMENT_IDS = new Set<string>([
+  'doc-2024-statewide',
+  'doc-2024-commercial-truck',
+  'doc-2024-district-kc',
+  'doc-2024-district-sl',
+  'doc-2024-urban-kc',
+  'doc-2024-urban-sl',
+  'doc-2024-district-cd',
+  'doc-2024-district-sw',
+  'doc-2024-district-nw',
+  'doc-2024-district-ne',
+  'doc-2024-district-se',
+  'doc-2023-statewide',
+  'doc-2023-commercial-truck',
+  'doc-2022-statewide',
+  'doc-2021-statewide',
+  'doc-2020-statewide',
+  'doc-2019-statewide',
+  'doc-2015-statewide',
+  'doc-2010-statewide',
+  'doc-2000-statewide',
+  'doc-ccs-report-2024',
+  'doc-ar-2024-statewide',
+  'doc-il-2024-statewide',
+  'doc-il-2024-chicago',
+  'doc-ks-2024-statewide',
+  'doc-ia-2024-statewide',
+  'doc-tn-2024-statewide',
+  'doc-ky-2024-statewide',
+  'doc-ne-2024-statewide',
+  'doc-ok-2024-statewide',
+]);

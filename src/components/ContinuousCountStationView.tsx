@@ -16,25 +16,28 @@ import { ContinuousCountStation } from '../types/traffic';
 import { downloadFile } from '../utils/exportUtils';
 
 interface ContinuousCountStationViewProps {
-  agency: string;
   stations: ContinuousCountStation[];
   selectedStation: ContinuousCountStation | null;
   onSelectStation: (station: ContinuousCountStation) => void;
+  agency?: string;
+  stateName?: string;
 }
 
 export const ContinuousCountStationView: React.FC<ContinuousCountStationViewProps> = ({
-  agency,
   stations,
   selectedStation,
-  onSelectStation
+  onSelectStation,
+  agency = 'DOT',
+  stateName = 'this state'
 }) => {
   const activeStation = selectedStation || stations[0];
   const [activeTab, setActiveTab] = useState<'hourly' | 'dayOfWeek' | 'monthly' | 'classes'>('hourly');
 
   if (!activeStation) {
     return (
-      <div className="p-8 text-center text-slate-400">
-        No Continuous Count Stations loaded.
+      <div className="p-8 max-w-xl mx-auto text-center text-slate-400 text-sm space-y-2">
+        <p className="font-medium text-slate-300">No continuous-count stations for {stateName}.</p>
+        <p className="text-xs">Station profiles (hourly, day-of-week and monthly patterns) are only available for the few states that have them in the bundled sample data. Count coverage for {stateName} is on the map and in the AADT grid.</p>
       </div>
     );
   }

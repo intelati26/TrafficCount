@@ -1,5 +1,23 @@
 import { TrafficSegment, NaturalCorridorPackage } from '../types/traffic';
-import { downloadFile } from './exportUtils';
+import { downloadFile, segmentGeometry } from './exportUtils';
+
+/**
+ * Length of a segment in miles: the stored length, else the milepoint span, else the length of its drawn line.
+ * Real sections are often a few hundredths of a mile, so there is no minimum and no rounding here.
+ */
+export function segmentMiles(s: Pick<TrafficSegment, 'mileageLength' | 'logmileStart' | 'logmileEnd' | 'coordinates' | 'lines'>): number {
+  const stored = Number(s.mileageLength); // Parquet files hold this column as text
+  if (stored > 0) return stored;
+  const span = Math.abs((Number(s.logmileEnd) || 0) - (Number(s.logmileStart) || 0));
+  if (span > 0) return span;
+  const rad = Math.PI / 180;
+  let miles = 0;
+  for (const line of s.lines ?? [s.coordinates ?? []]) for (let i = 1; i < line.length; i++) {
+    const [x1, y1] = line[i - 1], [x2, y2] = line[i];
+    miles += 3958.8 * Math.hypot((x2 - x1) * rad * Math.cos(((y1 + y2) / 2) * rad), (y2 - y1) * rad);
+  }
+  return miles;
+}
 
 /**
  * Finds all adjacent and connected surrounding segments along a travelway
@@ -67,19 +85,19 @@ export function buildNaturalCorridorPackage(
     : `${routeName} Continuous Highway Corridor`;
 
   const totalMileage = selectedSegments.reduce((sum, s) => {
-    const len = s.mileageLength || Math.max(Math.round((s.logmileEnd - s.logmileStart) * 10) / 10, 1.5);
+    const len = segmentMiles(s);
     return sum + len;
   }, 0);
 
   const totalDailyVmt = selectedSegments.reduce((sum, s) => {
-    const len = s.mileageLength || Math.max(Math.round((s.logmileEnd - s.logmileStart) * 10) / 10, 1.5);
+    const len = segmentMiles(s);
     return sum + (s.aadtCurrent * len);
   }, 0);
 
   const weightedAadt = totalMileage > 0 ? Math.round(totalDailyVmt / totalMileage) : 0;
 
   const totalTruckVmt = selectedSegments.reduce((sum, s) => {
-    const len = s.mileageLength || Math.max(Math.round((s.logmileEnd - s.logmileStart) * 10) / 10, 1.5);
+    const len = segmentMiles(s);
     return sum + (s.commercialAadt * len);
   }, 0);
 
@@ -96,7 +114,7 @@ export function buildNaturalCorridorPackage(
     corridorName,
     stateCode,
     segments: selectedSegments,
-    totalMileage: Math.round(totalMileage * 10) / 10,
+    totalMileage: Math.round(totalMileage * 100) / 100,
     weightedAadt,
     totalDailyVmt: Math.round(totalDailyVmt),
     avgTruckPercent,
@@ -127,10 +145,7 @@ export function exportCorridorToGeoJSON(pkg: NaturalCorridorPackage): string {
     features: pkg.segments.map((s, idx) => ({
       type: 'Feature',
       id: s.id,
-      geometry: {
-        type: 'LineString',
-        coordinates: s.coordinates
-      },
+      geometry: segmentGeometry(s),
       properties: {
         sequenceIndex: idx + 1,
         route: s.route,
@@ -139,8 +154,8 @@ export function exportCorridorToGeoJSON(pkg: NaturalCorridorPackage): string {
         aadtCurrent: s.aadtCurrent,
         commercialAadt: s.commercialAadt,
         commercialPercent: s.commercialPercent,
-        mileageLength: s.mileageLength,
-        segmentVmt: Math.round(s.aadtCurrent * (s.mileageLength || 2)),
+        mileageLength: Math.round(segmentMiles(s) * 1000) / 1000,
+        segmentVmt: Math.round(s.aadtCurrent * segmentMiles(s)),
         logmileStart: s.logmileStart,
         logmileEnd: s.logmileEnd,
         lanes: s.lanes,
@@ -191,11 +206,11 @@ export function exportCorridorToCSV(pkg: NaturalCorridorPackage): string {
     `"${s.route}"`,
     `"${s.county}"`,
     `"${s.description.replace(/"/g, '""')}"`,
-    s.mileageLength || 2.0,
+    Math.round(segmentMiles(s) * 1000) / 1000,
     s.aadtCurrent,
     s.commercialAadt,
     s.commercialPercent,
-    Math.round(s.aadtCurrent * (s.mileageLength || 2.0)),
+    Math.round(s.aadtCurrent * segmentMiles(s)),
     s.lanes,
     s.speedLimit,
     s.logmileStart,
