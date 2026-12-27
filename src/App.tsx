@@ -62,6 +62,10 @@ export default function App() {
     return availableStates[activeStateCode] || availableStates['MO'] || STATE_CONFIGS['MO'];
   }, [availableStates, activeStateCode]);
 
+  // Built data is laid over the rows from the database; reloading those rows wipes it, so refreshData asks for it to be applied again
+  const overlaid = React.useRef<string | null>(null); // state and files the current overlay came from
+  const [reloads, setReloads] = useState(0);
+
   // Refresh DB Data
   const refreshData = useCallback(async () => {
     try {
@@ -76,6 +80,7 @@ export default function App() {
       if (segList && segList.length > 0) setSegments(segList);
       if (staList && staList.length > 0) setStations(staList);
       setDbStats(stats);
+      overlaid.current = null; setReloads((n) => n + 1);
     } catch (err) {
       console.warn('Failed to refresh data from DB:', err);
     }
@@ -128,33 +133,36 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Overlay user-built Parquet data (public/data/q) for the active state, if present; otherwise keep bundled samples.
+  // Overlay user-built Parquet data (public/data/q or this device) for the active state, if present; otherwise keep bundled samples.
+  // Checked again on view change, because a state may just have been built or removed on the Data Packs screen.
+  // builtKinds says which data really loaded; the sample-data banner follows it, so a failed read is never passed off as real counts.
+  const [builtKinds, setBuiltKinds] = useState<{ state: string; seg: boolean; sta: boolean } | null>(null);
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      if (!(await queryDb.available())) return;
-      const [segs, stas, docs] = await Promise.all([
+      const files = (await queryDb.manifestFiles()).filter((f) => f.state === activeStateCode);
+      const key = JSON.stringify([activeStateCode, files]);
+      if (cancelled || overlaid.current === key) return;
+      const removed = overlaid.current !== null && !files.length && JSON.parse(overlaid.current)[0] === activeStateCode;
+      if (removed) { setMapSegments(null); refreshData(); return; } // built data was deleted: go back to the bundled rows, then this runs again
+      const [segs, stas, docs] = files.length ? await Promise.all([
         // grid/analysis set: busiest segments with simplified geometry; the map loads full detail by viewport below
         queryDb.segments(activeStateCode, { lowRes: true, limit: 20000, recentOnly: true }), queryDb.stations(activeStateCode), queryDb.documents(activeStateCode)
-      ]);
+      ]) : [[], [], []];
       if (cancelled) return;
       const swap = <T extends { stateCode?: string }>(prev: T[], next: T[]) =>
         next.length ? [...prev.filter((x) => x.stateCode !== activeStateCode), ...next] : prev;
       setSegments((p) => swap(p, segs));
       setStations((p) => swap(p, stas));
       setDocuments((p) => { const have = new Set(p.map((d) => d.id)); return [...p, ...docs.filter((d) => !have.has(d.id))]; });
-    })().catch((e) => console.warn('Parquet data unavailable, using bundled samples:', e));
+      setBuiltKinds({ state: activeStateCode, seg: segs.length > 0, sta: stas.length > 0 });
+      overlaid.current = key;
+    })().catch((e) => {
+      console.warn('Parquet data unavailable, using bundled samples:', e);
+      if (!cancelled) setBuiltKinds({ state: activeStateCode, seg: false, sta: false });
+    });
     return () => { cancelled = true; };
-  }, [activeStateCode]);
-
-  // Which of the shown data is the hand-entered sample set (re-checked on view change: a state may just have been built)
-  const [builtKinds, setBuiltKinds] = useState<{ state: string; seg: boolean; sta: boolean } | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all([queryDb.has(activeStateCode, 'seg'), queryDb.has(activeStateCode, 'sta')])
-      .then(([seg, sta]) => { if (!cancelled) setBuiltKinds({ state: activeStateCode, seg, sta }); });
-    return () => { cancelled = true; };
-  }, [activeStateCode, activeView]);
+  }, [activeStateCode, activeView, reloads]);
 
   // Handle segment selection (supports single-select or multi-segment corridor chaining)
   const handleSelectSegment = (segment: TrafficSegment, isMultiSelect: boolean = false) => {

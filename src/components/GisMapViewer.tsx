@@ -1,3 +1,4 @@
+import { segmentGeometry } from '../utils/exportUtils';
 import { travelled, useTravelVersion } from '../services/traveled';
 import { laneUtilization } from '../utils/laneUtilization';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
@@ -45,6 +46,8 @@ const EMPTY: GJ = { type: 'FeatureCollection', features: [] };
 // a source can be missing while React dev mode remounts the map, so never assume it exists
 const setSrc = (map: maplibregl.Map, id: string, data: GJ) => { (map.getSource(id) as maplibregl.GeoJSONSource | undefined)?.setData(data); };
 const lineFeature = (coords: number[][], props: Record<string, any> = {}): GJ => ({ type: 'Feature', properties: props, geometry: { type: 'LineString', coordinates: coords } });
+
+const segFeature = (s: TrafficSegment, props: Record<string, any>): GJ => ({ type: 'Feature', properties: props, geometry: segmentGeometry(s) });
 
 export const GisMapViewer: React.FC<GisMapViewerProps> = ({
   stateConfig,
@@ -304,7 +307,7 @@ export const GisMapViewer: React.FC<GisMapViewerProps> = ({
       if (!s.coordinates || s.coordinates.length < 2) continue;
       byId.set(s.id, s);
       const u = laneUtilization(s)?.utilization;
-      feats.push(lineFeature(s.coordinates as number[][], { id: s.id, aadt: s.aadtCurrent || 0, util: u ?? -1, trav: showTravelled && travelled.has(s) ? 1 : 0 }));
+      feats.push(segFeature(s, { id: s.id, aadt: s.aadtCurrent || 0, util: u ?? -1, trav: showTravelled && travelled.has(s) ? 1 : 0 }));
     }
     live.current.segById = byId;
     setSrc(map, 'seg', { type: 'FeatureCollection', features: feats });
@@ -327,7 +330,7 @@ export const GisMapViewer: React.FC<GisMapViewerProps> = ({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
-    setSrc(map, 'sel', { type: 'FeatureCollection', features: selectedSegments.filter((s) => s.coordinates?.length > 1).map((s) => lineFeature(s.coordinates as number[][], { id: s.id })) });
+    setSrc(map, 'sel', { type: 'FeatureCollection', features: selectedSegments.filter((s) => s.coordinates?.length > 1).map((s) => segFeature(s, { id: s.id })) });
   }, [selectedSegments, mapReady]);
 
   // count stations

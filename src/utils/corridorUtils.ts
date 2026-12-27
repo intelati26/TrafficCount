@@ -1,19 +1,19 @@
 import { TrafficSegment, NaturalCorridorPackage } from '../types/traffic';
-import { downloadFile } from './exportUtils';
+import { downloadFile, segmentGeometry } from './exportUtils';
 
 /**
  * Length of a segment in miles: the stored length, else the milepoint span, else the length of its drawn line.
  * Real sections are often a few hundredths of a mile, so there is no minimum and no rounding here.
  */
-export function segmentMiles(s: Pick<TrafficSegment, 'mileageLength' | 'logmileStart' | 'logmileEnd' | 'coordinates'>): number {
+export function segmentMiles(s: Pick<TrafficSegment, 'mileageLength' | 'logmileStart' | 'logmileEnd' | 'coordinates' | 'lines'>): number {
   const stored = Number(s.mileageLength); // Parquet files hold this column as text
   if (stored > 0) return stored;
   const span = Math.abs((Number(s.logmileEnd) || 0) - (Number(s.logmileStart) || 0));
   if (span > 0) return span;
   const rad = Math.PI / 180;
   let miles = 0;
-  for (let i = 1; i < (s.coordinates?.length ?? 0); i++) {
-    const [x1, y1] = s.coordinates[i - 1], [x2, y2] = s.coordinates[i];
+  for (const line of s.lines ?? [s.coordinates ?? []]) for (let i = 1; i < line.length; i++) {
+    const [x1, y1] = line[i - 1], [x2, y2] = line[i];
     miles += 3958.8 * Math.hypot((x2 - x1) * rad * Math.cos(((y1 + y2) / 2) * rad), (y2 - y1) * rad);
   }
   return miles;
@@ -145,10 +145,7 @@ export function exportCorridorToGeoJSON(pkg: NaturalCorridorPackage): string {
     features: pkg.segments.map((s, idx) => ({
       type: 'Feature',
       id: s.id,
-      geometry: {
-        type: 'LineString',
-        coordinates: s.coordinates
-      },
+      geometry: segmentGeometry(s),
       properties: {
         sequenceIndex: idx + 1,
         route: s.route,

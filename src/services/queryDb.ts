@@ -21,7 +21,7 @@ interface Manifest { built: string; files: ManifestFile[] }
 
 let manifestP: Promise<Manifest | null> | null = null;
 let dbP: Promise<DuckDB.AsyncDuckDB> | null = null;
-const registered = new Set<string>();
+const registered = new Map<string, Promise<void>>(); // promises: two queries starting together must share one registration, a device file can only be opened once
 
 // Built data comes from two places: files served next to the app (/data/q/, the desktop build) and files stored on this device
 // (imported from a Data Pack, see localData.ts). Device files win when both have the same state and kind.
@@ -71,11 +71,15 @@ async function view(state: string, kind: ManifestFile['kind']): Promise<string |
   if (!f) return null;
   const name = `${kind}_${state}.parquet`;
   if (!registered.has(name)) {
-    const { DuckDBDataProtocol } = await import('@duckdb/duckdb-wasm');
-    if (f.local) await (await getDb()).registerFileHandle(name, await getLocalFile(f.file), DuckDBDataProtocol.BROWSER_FSACCESS, true); // read in place from device storage
-    else await (await getDb()).registerFileURL(name, new URL(BASE + f.file, location.href).href, DuckDBDataProtocol.HTTP, false);
-    registered.add(name);
+    const p = (async () => {
+      const { DuckDBDataProtocol } = await import('@duckdb/duckdb-wasm');
+      if (f.local) await (await getDb()).registerFileHandle(name, await getLocalFile(f.file), DuckDBDataProtocol.BROWSER_FSACCESS, true); // read in place from device storage
+      else await (await getDb()).registerFileURL(name, new URL(BASE + f.file, location.href).href, DuckDBDataProtocol.HTTP, false);
+    })();
+    registered.set(name, p);
+    p.catch(() => { if (registered.get(name) === p) registered.delete(name); }); // allow a retry
   }
+  await registered.get(name);
   return `read_parquet('${name}')`;
 }
 
@@ -133,7 +137,8 @@ async function hasFipsCounties(state: string): Promise<boolean> {
   return /HPMS/i.test(src) || (/^imported/.test(src) && state !== 'MS' && state !== 'AR');
 }
 
-function mapRow(r: Record<string, any>, coordinates: [number, number][], fips: boolean): TrafficSegment {
+function mapRow(r: Record<string, any>, lines: [number, number][][], fips: boolean): TrafficSegment {
+  const coordinates = lines.flat();
       const history: Record<number, number> = {};
   for (const k of Object.keys(r)) {
     const m = /^aadt_(\d{4})$/.exec(k);
@@ -154,7 +159,7 @@ function mapRow(r: Record<string, any>, coordinates: [number, number][], fips: b
     commercialAadt: num(r.commercial_aadt), commercialPercent: num(r.commercial_pct),
     singleUnitTrucks: num(r.single_unit), combinationTrucks: num(r.combination),
     kFactor: num(r.k_factor), dFactor: num(r.d_factor), peakHourVolume: num(r.peak_hour_volume),
-    coordinates,
+    coordinates, ...(lines.length > 1 ? { lines } : {}),
     centerPoint: r.center_lng != null ? [r.center_lng, r.center_lat] : coordinates[Math.floor(coordinates.length / 2)],
   } as TrafficSegment;
 }
@@ -169,8 +174,8 @@ export const queryDb = {
   /** Forget cached manifest and file registrations (after importing or removing device data). */
   async reload(): Promise<void> {
     const db = dbP ? await dbP : null;
-    for (const n of registered) { try { await db?.dropFile(n); } catch { /* not registered */ } }
-    registered.clear(); manifestP = null;
+    const open = [...registered]; registered.clear(); manifestP = null;
+    for (const [n, p] of open) { try { await p; await db?.dropFile(n); } catch { /* not registered */ } }
   },
 
   /** Where a state's file is read from: 'device' (imported), 'app' (served with the app) or null. */
@@ -224,7 +229,7 @@ export const queryDb = {
     const order = opts.limit ? 'ORDER BY aadt_cur DESC NULLS LAST' : 'ORDER BY route, mp_start';
     const rows = await query(`SELECT * FROM ${src} ${where} ${order} ${opts.limit ? `LIMIT ${Math.floor(+opts.limit)}` : ''}`);
     const fips = await hasFipsCounties(state);
-    return rows.map(r => mapRow(r, decodeGeom(r[opts.lowRes ? 'geom_lo' : 'geom']).flat(), fips));
+    return rows.map(r => mapRow(r, decodeGeom(r[opts.lowRes ? 'geom_lo' : 'geom']), fips));
   },
 
   /**
@@ -251,7 +256,7 @@ export const queryDb = {
     const select = o.withGeometry ? '*' : '* EXCLUDE (geom, geom_lo)';
     const [{ n }] = await query(`SELECT count(*)::INT n FROM ${src} ${where}`);
     const rows = await query(`SELECT ${select} FROM ${src} ${where} ORDER BY ${sort} ${o.dir === 'asc' ? 'ASC' : 'DESC'} NULLS LAST, id LIMIT ${Math.min(Math.max(Math.floor(o.limit ?? 200), 1), 200000)} OFFSET ${Math.max(Math.floor(o.offset ?? 0), 0)}`);
-    return { total: num(n), rows: rows.map(r => mapRow(r, o.withGeometry ? decodeGeom(r.geom).flat() : [], fips)) };
+    return { total: num(n), rows: rows.map(r => mapRow(r, o.withGeometry ? decodeGeom(r.geom) : [], fips)) };
   },
 
   /** Years that have AADT values in a state's main file (columns aadt_YYYY), oldest first. Single-year builds return one year. */

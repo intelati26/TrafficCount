@@ -95,6 +95,7 @@ export interface TrafficSegment {
   
   // Geo coordinates for map rendering
   coordinates: [number, number][]; // [[lng, lat], ...]
+  lines?: [number, number][][]; // set only when the section is drawn in several separate pieces; coordinates then holds them joined end to end
   centerPoint: [number, number]; // [lng, lat]
 }
 
