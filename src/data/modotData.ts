@@ -90,7 +90,7 @@ export const MODOT_MAP_DOCUMENTS: MoDOTMapDocument[] = [
   // 2024
   {
     id: 'doc-2024-statewide',
-    title: '2024 Statewide Official Traffic Volume Map',
+    title: '2024 Statewide Traffic Volume Map',
     year: 2024,
     category: 'Statewide Map',
     format: 'GeoPDF',
@@ -286,7 +286,7 @@ export const MODOT_MAP_DOCUMENTS: MoDOTMapDocument[] = [
   // 2023
   {
     id: 'doc-2023-statewide',
-    title: '2023 Statewide Official Traffic Volume Map',
+    title: '2023 Statewide Traffic Volume Map',
     year: 2023,
     category: 'Statewide Map',
     format: 'GeoPDF',
@@ -320,7 +320,7 @@ export const MODOT_MAP_DOCUMENTS: MoDOTMapDocument[] = [
   // 2022
   {
     id: 'doc-2022-statewide',
-    title: '2022 Statewide Official Traffic Volume Map',
+    title: '2022 Statewide Traffic Volume Map',
     year: 2022,
     category: 'Statewide Map',
     format: 'GeoPDF',
@@ -338,7 +338,7 @@ export const MODOT_MAP_DOCUMENTS: MoDOTMapDocument[] = [
   // 2021
   {
     id: 'doc-2021-statewide',
-    title: '2021 Statewide Official Traffic Volume Map',
+    title: '2021 Statewide Traffic Volume Map',
     year: 2021,
     category: 'Statewide Map',
     format: 'GeoPDF',
@@ -374,7 +374,7 @@ export const MODOT_MAP_DOCUMENTS: MoDOTMapDocument[] = [
   // 2019 (Pre-COVID Baseline)
   {
     id: 'doc-2019-statewide',
-    title: '2019 Statewide Official Traffic Volume Map (Pre-Pandemic Baseline)',
+    title: '2019 Statewide Traffic Volume Map (Pre-Pandemic Baseline)',
     year: 2019,
     category: 'Statewide Map',
     format: 'GeoPDF',

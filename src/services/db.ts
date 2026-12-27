@@ -304,9 +304,9 @@ class TrafficDatabase {
         title: doc.title,
         type: 'document',
         dateArchived: new Date().toISOString(),
-        sizeBytes: doc.fileSizeBytes,
+        sizeBytes: doc.fileMeasured ? doc.fileSizeBytes : 0,
         tags: [doc.category, doc.year.toString(), doc.districtName || 'Statewide'],
-        notes: notes || 'Archived official MoDOT map',
+        notes: notes || `Archived map (source: ${doc.agencyAcronym ?? 'state DOT'})`,
         dataPayload: doc
       };
       await this.put('archives', archiveItem);
@@ -369,7 +369,7 @@ class TrafficDatabase {
     ]);
 
     const payload = {
-      app: 'MoDOT Traffic Volume Archive Workstation',
+      app: 'DOT Traffic Volume Archive Workstation',
       exportVersion: '1.0',
       exportedAt: new Date().toISOString(),
       data: {

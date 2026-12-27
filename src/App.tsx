@@ -147,6 +147,15 @@ export default function App() {
     return () => { cancelled = true; };
   }, [activeStateCode]);
 
+  // Which of the shown data is the hand-entered sample set (re-checked on view change: a state may just have been built)
+  const [builtKinds, setBuiltKinds] = useState<{ state: string; seg: boolean; sta: boolean } | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([queryDb.has(activeStateCode, 'seg'), queryDb.has(activeStateCode, 'sta')])
+      .then(([seg, sta]) => { if (!cancelled) setBuiltKinds({ state: activeStateCode, seg, sta }); });
+    return () => { cancelled = true; };
+  }, [activeStateCode, activeView]);
+
   // Handle segment selection (supports single-select or multi-segment corridor chaining)
   const handleSelectSegment = (segment: TrafficSegment, isMultiSelect: boolean = false) => {
     setSelectedStation(null);
@@ -191,6 +200,11 @@ export default function App() {
     return stations.filter((s) => s.stateCode === activeStateCode || !s.stateCode);
   }, [stations, activeStateCode]);
 
+  const known = builtKinds?.state === activeStateCode ? builtKinds : null;
+  const showsSample = !!known && (
+    ((activeView === 'map' || activeView === 'database_grid') && !known.seg && filteredSegments.length > 0) ||
+    (activeView === 'telemetry' && !known.sta && filteredStations.length > 0));
+
   return (
     <div className="flex flex-col h-screen w-screen bg-slate-950 text-slate-100 overflow-hidden font-sans">
       {/* Top Application Header */}
@@ -203,6 +217,13 @@ export default function App() {
         activeState={activeStateConfig}
         dbStats={dbStats}
       />
+
+      {showsSample && (
+        <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5 text-xs bg-amber-950 border-b border-amber-700 text-amber-200">
+          <span><strong>Sample data.</strong> These {activeStateConfig.name} figures are hand-entered examples, not real counts.</span>
+          {activeView !== 'telemetry' && <button onClick={() => setActiveView('data_packs')} className="underline hover:text-white">Get real data</button>}
+        </div>
+      )}
 
       {/* Main Viewport */}
       <main className="flex-1 relative overflow-hidden">

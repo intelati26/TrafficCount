@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { MoDOTMapDocument } from '../types/traffic';
 import { trafficDb } from '../services/db';
+import { canSaveFiles, openDocument, pickSaveFolder, saveDocumentTo } from '../utils/saveDocument';
 
 interface BatchArchiverModalProps {
   documents: MoDOTMapDocument[];
@@ -33,6 +34,9 @@ export const BatchArchiverModal: React.FC<BatchArchiverModalProps> = ({
   const [progress, setProgress] = useState<number>(0);
   const [currentFile, setCurrentFile] = useState<string>('');
   const [isComplete, setIsComplete] = useState<boolean>(false);
+  const [savedCount, setSavedCount] = useState<number>(0);
+  const [failed, setFailed] = useState<{ doc: MoDOTMapDocument; reason: string }[]>([]);
+  const canSave = canSaveFiles();
 
   const handlePresetChange = (preset: 'all2024' | 'statewideAll' | 'commercial' | 'custom') => {
     setSelectedPreset(preset);
@@ -56,19 +60,31 @@ export const BatchArchiverModal: React.FC<BatchArchiverModalProps> = ({
 
   const handleStartArchiving = async () => {
     if (selectedIds.length === 0) return;
+    let folder: any = null;
+    try {
+      folder = await pickSaveFolder(); // must run first, inside the click
+    } catch (e: any) {
+      if (e?.name === 'AbortError') return;
+    }
     setIsArchiving(true);
     setProgress(0);
     setIsComplete(false);
+    setFailed([]);
+    setSavedCount(0);
 
     const targetDocs = documents.filter((d) => selectedIds.includes(d.id));
-
     for (let i = 0; i < targetDocs.length; i++) {
       const doc = targetDocs[i];
       setCurrentFile(doc.title);
-      // Realistic brief sleep for visual feedback
-      await new Promise((r) => setTimeout(r, 220));
-
-      await trafficDb.toggleArchiveDocument(doc.id, 'Batch Archived package');
+      const r = await saveDocumentTo(doc, folder);
+      if (r.ok === true) {
+        setSavedCount((n) => n + 1);
+        // record what was really downloaded; only files that reached the disk are marked as archived
+        await trafficDb.put('documents', { ...doc, fileMeasured: true, sha256Hash: r.sha256, fileSizeBytes: r.bytes, fileSizeMb: Math.round(r.bytes / 104857.6) / 10 });
+        if (!doc.archivedLocally) await trafficDb.toggleArchiveDocument(doc.id, 'Saved to disk by the batch archiver');
+      } else {
+        setFailed((f) => [...f, { doc, reason: r.reason }]);
+      }
       setProgress(Math.round(((i + 1) / targetDocs.length) * 100));
     }
 
@@ -76,10 +92,6 @@ export const BatchArchiverModal: React.FC<BatchArchiverModalProps> = ({
     setIsComplete(true);
     onRefresh();
   };
-
-  const selectedSizeMb = documents
-    .filter((d) => selectedIds.includes(d.id))
-    .reduce((sum, d) => sum + d.fileSizeMb, 0);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
@@ -93,7 +105,7 @@ export const BatchArchiverModal: React.FC<BatchArchiverModalProps> = ({
                 {agency} Batch Document Archiver
               </h3>
               <p className="text-[11px] text-slate-400">
-                Download and index official {agency} map packages into your local offline database
+                Save {agency} map files to a folder on this device. The app keeps a record, not the files.
               </p>
             </div>
           </div>
@@ -154,11 +166,11 @@ export const BatchArchiverModal: React.FC<BatchArchiverModalProps> = ({
             <div>
               <span className="text-slate-400 block">Queue Summary:</span>
               <span className="font-bold text-slate-100">
-                {selectedIds.length} Maps selected ({selectedSizeMb.toFixed(1)} MB total)
+                {selectedIds.length} maps selected
               </span>
             </div>
             <span className="text-[10px] bg-slate-900 border border-slate-800 px-2 py-1 rounded text-emerald-400 font-mono">
-              Integrity: SHA-256 Verified
+              SHA-256 recorded on save
             </span>
           </div>
 
@@ -167,7 +179,7 @@ export const BatchArchiverModal: React.FC<BatchArchiverModalProps> = ({
             <div className="bg-slate-950 border border-slate-800 rounded-lg p-3 space-y-2">
               <div className="flex items-center justify-between text-[11px]">
                 <span className="text-slate-300 font-medium">
-                  {isComplete ? 'Batch Archiving Completed!' : `Archiving: ${currentFile}`}
+                  {isComplete ? `Saved ${savedCount} of ${savedCount + failed.length}` : `Saving: ${currentFile}`}
                 </span>
                 <span className="font-mono text-emerald-400 font-bold">{progress}%</span>
               </div>
@@ -177,10 +189,20 @@ export const BatchArchiverModal: React.FC<BatchArchiverModalProps> = ({
                   className="bg-emerald-500 h-full transition-all duration-200"
                 />
               </div>
-              {isComplete && (
+              {isComplete && savedCount > 0 && (
                 <div className="flex items-center gap-1.5 text-emerald-400 text-[11px] pt-1">
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>All selected maps are now indexed and available in your local database vault.</span>
+                  <span>Saved to disk and recorded in the database vault.</span>
+                </div>
+              )}
+              {isComplete && failed.length > 0 && (
+                <div className="text-[11px] text-amber-300 pt-1 space-y-1">
+                  <div className="flex items-center gap-1.5"><AlertCircle className="w-4 h-4 shrink-0" />Not saved. Many agency sites block apps from downloading; open these and save them yourself:</div>
+                  {failed.map(({ doc, reason }) => (
+                    <button key={doc.id} type="button" onClick={() => openDocument(doc)} className="block text-left underline text-sky-300 hover:text-sky-200">
+                      {doc.title} <span className="text-slate-500">({reason})</span>
+                    </button>
+                  ))}
                 </div>
               )}
             </div>
@@ -207,7 +229,7 @@ export const BatchArchiverModal: React.FC<BatchArchiverModalProps> = ({
                       />
                       <span className="text-slate-200 font-medium">{doc.title}</span>
                     </div>
-                    <span className="text-slate-500 text-[10px] font-mono">{doc.fileSizeMb} MB</span>
+                    <span className="text-slate-500 text-[10px] font-mono">{doc.fileMeasured ? `${doc.fileSizeMb} MB` : doc.format}</span>
                   </label>
                 );
               })}
@@ -227,11 +249,11 @@ export const BatchArchiverModal: React.FC<BatchArchiverModalProps> = ({
           {!isComplete && (
             <button
               onClick={handleStartArchiving}
-              disabled={isArchiving || selectedIds.length === 0}
+              disabled={!canSave || isArchiving || selectedIds.length === 0}
               className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-medium rounded text-xs transition shadow-sm flex items-center gap-1.5"
             >
               <HardDrive className="w-3.5 h-3.5" />
-              <span>{isArchiving ? 'Archiving...' : 'Start Batch Archival'}</span>
+              <span>{!canSave ? 'Use the desktop app to save files' : isArchiving ? 'Saving...' : 'Save selected files'}</span>
             </button>
           )}
         </div>

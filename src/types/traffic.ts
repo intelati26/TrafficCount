@@ -152,6 +152,8 @@ export interface MoDOTMapDocument {
   fileSizeMb: number;
   fileSizeBytes: number;
   sha256Hash: string;
+  /** True once size and checksum were measured from the actual file. Catalog entries start unmeasured. */
+  fileMeasured?: boolean;
   officialUrl: string;
   previewThumbnailUrl?: string;
   description: string;

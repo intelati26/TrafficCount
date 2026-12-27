@@ -1,6 +1,7 @@
 // Segment tracker: roads you have travelled, marked by hand. Kept in localStorage (your data only, never in the Parquet files) and
 // carried in the notes & settings sync file. A mark covers BOTH directions: it is keyed by state + route + milepoint span, which the
 // opposing directional segments share, and it also remembers the exact segment key it was made on.
+import { segmentMiles } from '../utils/corridorUtils';
 import { useSyncExternalStore } from 'react';
 import type { TrafficSegment } from '../types/traffic';
 import { laneUtilization } from '../utils/laneUtilization';
@@ -59,7 +60,7 @@ export const travelled = {
       const u = laneUtilization(s);
       next.set(id, {
         id, segKey: s.segKey, state: s.stateCode ?? '', route: s.route, fclass: String(s.functionalClass ?? ''),
-        mpStart: +s.logmileStart || 0, mpEnd: +s.logmileEnd || 0, miles: s.mileageLength ?? Math.abs((+s.logmileEnd || 0) - (+s.logmileStart || 0)),
+        mpStart: +s.logmileStart || 0, mpEnd: +s.logmileEnd || 0, miles: segmentMiles(s),
         aadt: s.aadtCurrent || 0, vph: u?.vphPerLane ?? 0, date: opts.date ?? now.slice(0, 10), note: opts.note, updatedAt: now,
       });
     }

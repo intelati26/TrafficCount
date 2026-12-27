@@ -77,7 +77,7 @@ export const Header: React.FC<HeaderProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-bold text-slate-100 text-xs tracking-tight">
-                  {activeState.agencyAcronym} Traffic Volume Archive Workstation
+                  DOT Traffic Volume Archive Workstation
                 </span>
                 <span className="hidden md:inline text-[10px] text-slate-400 bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800">
                   {activeState.name}
